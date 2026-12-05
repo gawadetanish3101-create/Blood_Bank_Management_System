@@ -13,21 +13,18 @@ import {
   Menu,
   RotateCcw,
   Stethoscope,
-  Terminal,
   UserCog,
   Users,
 } from 'lucide-react';
 import { api } from './api';
 import DashboardView from './components/DashboardView';
 import DataTableView from './components/DataTableView';
-import ProceduresView from './components/ProceduresView';
 
 const NAV_GROUPS = [
   {
     title: 'Overview',
     items: [
       { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { id: 'procedures', label: 'Stored Procedures', icon: Terminal },
     ],
   },
   {
@@ -82,8 +79,6 @@ export default function App() {
   const currentTitle =
     activeTab === 'dashboard'
       ? 'Overview Dashboard'
-      : activeTab === 'procedures'
-      ? 'Stored Procedures Explorer'
       : meta[activeTab]?.label || activeTab;
 
   function navigateTo(tab) {
@@ -179,8 +174,6 @@ export default function App() {
         <main className="page-body">
           {activeTab === 'dashboard' ? (
             <DashboardView key={`dash-${refreshKey}`} onNavigate={navigateTo} />
-          ) : activeTab === 'procedures' ? (
-            <ProceduresView key={`proc-${refreshKey}`} />
           ) : meta[activeTab] ? (
             <DataTableView key={`${activeTab}-${refreshKey}`} tableName={activeTab} config={meta[activeTab]} />
           ) : (

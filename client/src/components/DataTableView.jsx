@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Download,
   LayoutGrid,
   Pencil,
   Plus,
@@ -86,13 +87,37 @@ function attachLightDismissFallback(dialogEl, onClose) {
   };
   dialogEl.addEventListener('pointerdown', onDown);
   dialogEl.addEventListener('pointerup', onUp);
+  function handleExportCsv() {
+    if (filteredAndSorted.length === 0) {
+      onToast?.('No rows to export.', 'error');
+      return;
+    }
+    const headers = config.columns.map((c) => c.name);
+    const escapeCsv = (val) => {
+      const s = val === null || val === undefined ? '' : String(val);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csvLines = [
+      headers.join(','),
+      ...filteredAndSorted.map((r) => headers.map((h) => escapeCsv(r[h])).join(',')),
+    ];
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${tableName}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    onToast?.(`Exported ${filteredAndSorted.length} rows to ${tableName}.csv`);
+  }
+
   return () => {
     dialogEl.removeEventListener('pointerdown', onDown);
     dialogEl.removeEventListener('pointerup', onUp);
   };
 }
 
-export default function DataTableView({ tableName, config, onDataChange }) {
+export default function DataTableView({ tableName, config, onDataChange, onToast }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -161,7 +186,31 @@ export default function DataTableView({ tableName, config, onDataChange }) {
   useEffect(() => {
     const c1 = attachLightDismissFallback(formDialogRef.current, () => formDialogRef.current?.close());
     const c2 = attachLightDismissFallback(deleteDialogRef.current, () => deleteDialogRef.current?.close());
-    return () => {
+    function handleExportCsv() {
+    if (filteredAndSorted.length === 0) {
+      onToast?.('No rows to export.', 'error');
+      return;
+    }
+    const headers = config.columns.map((c) => c.name);
+    const escapeCsv = (val) => {
+      const s = val === null || val === undefined ? '' : String(val);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csvLines = [
+      headers.join(','),
+      ...filteredAndSorted.map((r) => headers.map((h) => escapeCsv(r[h])).join(',')),
+    ];
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${tableName}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    onToast?.(`Exported ${filteredAndSorted.length} rows to ${tableName}.csv`);
+  }
+
+  return () => {
       c1();
       c2();
     };
@@ -245,10 +294,14 @@ export default function DataTableView({ tableName, config, onDataChange }) {
     try {
       if (editingRow) {
         await api.updateRow(tableName, editingRow[config.primaryKey], formValues);
-        setStatusMessage(`Updated ${config.singular} #${editingRow[config.primaryKey]}.`);
+        const msg = `Updated ${config.singular} #${editingRow[config.primaryKey]}.`;
+        setStatusMessage(msg);
+        onToast?.(msg);
       } else {
         const created = await api.createRow(tableName, formValues);
-        setStatusMessage(`Added new ${config.singular} #${created[config.primaryKey] ?? ''}.`);
+        const msg = `Added new ${config.singular} #${created[config.primaryKey] ?? ''}.`;
+        setStatusMessage(msg);
+        onToast?.(msg);
       }
       formDialogRef.current?.close();
       await loadRows();
@@ -268,7 +321,9 @@ export default function DataTableView({ tableName, config, onDataChange }) {
       const id = deleteTarget[config.primaryKey];
       await api.deleteRow(tableName, id);
       deleteDialogRef.current?.close();
-      setStatusMessage(`Deleted ${config.singular} #${id}.`);
+      const msg = `Deleted ${config.singular} #${id}.`;
+      setStatusMessage(msg);
+      onToast?.(msg);
       await loadRows();
       onDataChange?.();
     } catch (err) {
@@ -276,6 +331,30 @@ export default function DataTableView({ tableName, config, onDataChange }) {
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleExportCsv() {
+    if (filteredAndSorted.length === 0) {
+      onToast?.('No rows to export.', 'error');
+      return;
+    }
+    const headers = config.columns.map((c) => c.name);
+    const escapeCsv = (val) => {
+      const s = val === null || val === undefined ? '' : String(val);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csvLines = [
+      headers.join(','),
+      ...filteredAndSorted.map((r) => headers.map((h) => escapeCsv(r[h])).join(',')),
+    ];
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${tableName}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    onToast?.(`Exported ${filteredAndSorted.length} rows to ${tableName}.csv`);
   }
 
   return (
@@ -337,6 +416,10 @@ export default function DataTableView({ tableName, config, onDataChange }) {
               <LayoutGrid size={14} aria-hidden="true" /> Cards
             </button>
           </div>
+
+          <button type="button" className="btn btn-secondary" onClick={handleExportCsv}>
+            <Download size={16} aria-hidden="true" /> Export CSV
+          </button>
 
           <button type="button" className="btn btn-secondary" onClick={loadRows}>
             <RefreshCw size={16} aria-hidden="true" /> Refresh
@@ -411,7 +494,31 @@ export default function DataTableView({ tableName, config, onDataChange }) {
               <tr>
                 {config.columns.map((col) => {
                   const isSorted = sortCol === col.name;
-                  return (
+                  function handleExportCsv() {
+    if (filteredAndSorted.length === 0) {
+      onToast?.('No rows to export.', 'error');
+      return;
+    }
+    const headers = config.columns.map((c) => c.name);
+    const escapeCsv = (val) => {
+      const s = val === null || val === undefined ? '' : String(val);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csvLines = [
+      headers.join(','),
+      ...filteredAndSorted.map((r) => headers.map((h) => escapeCsv(r[h])).join(',')),
+    ];
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${tableName}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    onToast?.(`Exported ${filteredAndSorted.length} rows to ${tableName}.csv`);
+  }
+
+  return (
                     <th key={col.name} scope="col" aria-sort={isSorted ? sortDir : undefined}>
                       <button
                         type="button"
@@ -510,7 +617,31 @@ export default function DataTableView({ tableName, config, onDataChange }) {
                 const inputId = `field-${tableName}-${col.name}`;
                 const fkList = col.fk ? fkOptions[col.fk] || [] : null;
 
-                return (
+                function handleExportCsv() {
+    if (filteredAndSorted.length === 0) {
+      onToast?.('No rows to export.', 'error');
+      return;
+    }
+    const headers = config.columns.map((c) => c.name);
+    const escapeCsv = (val) => {
+      const s = val === null || val === undefined ? '' : String(val);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csvLines = [
+      headers.join(','),
+      ...filteredAndSorted.map((r) => headers.map((h) => escapeCsv(r[h])).join(',')),
+    ];
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${tableName}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    onToast?.(`Exported ${filteredAndSorted.length} rows to ${tableName}.csv`);
+  }
+
+  return (
                   <div key={col.name} className="field">
                     <label htmlFor={inputId}>
                       {col.label}
@@ -542,7 +673,31 @@ export default function DataTableView({ tableName, config, onDataChange }) {
                         <option value="">Select {col.label}...</option>
                         {fkList.map((fkRow) => {
                           const fkVal = Object.values(fkRow)[0];
-                          return (
+                          function handleExportCsv() {
+    if (filteredAndSorted.length === 0) {
+      onToast?.('No rows to export.', 'error');
+      return;
+    }
+    const headers = config.columns.map((c) => c.name);
+    const escapeCsv = (val) => {
+      const s = val === null || val === undefined ? '' : String(val);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csvLines = [
+      headers.join(','),
+      ...filteredAndSorted.map((r) => headers.map((h) => escapeCsv(r[h])).join(',')),
+    ];
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${tableName}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    onToast?.(`Exported ${filteredAndSorted.length} rows to ${tableName}.csv`);
+  }
+
+  return (
                             <option key={fkVal} value={fkVal}>
                               {formatFkLabel(col.fk, fkRow)}
                             </option>

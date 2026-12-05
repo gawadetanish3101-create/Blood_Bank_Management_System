@@ -4,13 +4,18 @@ import {
   AlertTriangle,
   Building2,
   CalendarClock,
+  CheckCircle2,
   Droplets,
   HeartHandshake,
+  MapPin,
   Pause,
   Play,
   RefreshCw,
+  Send,
   ShieldAlert,
+  ShieldCheck,
   Users,
+  Zap,
 } from 'lucide-react';
 import { api } from '../api';
 
@@ -29,30 +34,50 @@ const COMPATIBILITY = {
 
 const COMPONENT_COLORS = ['#f43f5e', '#38bdf8', '#a78bfa', '#34d399'];
 
-export default function DashboardView({ onNavigate }) {
+export default function DashboardView({ onNavigate, onToast, onDataChange }) {
   const [data, setData] = useState(null);
   const [stockRows, setStockRows] = useState([]);
   const [donorRows, setDonorRows] = useState([]);
   const [testRows, setTestRows] = useState([]);
+  const [bankRows, setBankRows] = useState([]);
+  const [hospitalRows, setHospitalRows] = useState([]);
+  const [recipientRows, setRecipientRows] = useState([]);
+
   const [selectedGroup, setSelectedGroup] = useState('O+');
   const [pulseAnimated, setPulseAnimated] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Emergency Dispatch Simulator state
+  const [simGroup, setSimGroup] = useState('A+');
+  const [simUnits, setSimUnits] = useState(10);
+  const [simComponent, setSimComponent] = useState('Any');
+  const [simRecipientId, setSimRecipientId] = useState('');
+  const [dispatching, setDispatching] = useState(false);
+
   async function loadDashboard() {
     setLoading(true);
     setError('');
     try {
-      const [dash, stock, donors, tests] = await Promise.all([
+      const [dash, stock, donors, tests, banks, hospitals, recipients] = await Promise.all([
         api.getDashboard(),
         api.getTableRows('blood_stock'),
         api.getTableRows('donor'),
         api.getTableRows('blood_test'),
+        api.getTableRows('blood_bank'),
+        api.getTableRows('hospital'),
+        api.getTableRows('recipient'),
       ]);
       setData(dash);
       setStockRows(stock);
       setDonorRows(donors);
       setTestRows(tests);
+      setBankRows(banks);
+      setHospitalRows(hospitals);
+      setRecipientRows(recipients);
+      if (!simRecipientId && recipients.length > 0) {
+        setSimRecipientId(String(recipients[0].recipient_id));
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -104,10 +129,92 @@ export default function DashboardView({ onNavigate }) {
     );
   }, [testRows]);
 
+  const flaggedDonorIds = useMemo(() => new Set(flaggedTests.map((t) => Number(t.donor_id))), [flaggedTests]);
+
   const compatibleDonors = useMemo(() => {
     const allowed = new Set(COMPATIBILITY[selectedGroup]?.receive || []);
     return donorRows.filter((d) => allowed.has(d.blood_group));
   }, [donorRows, selectedGroup]);
+
+  // Emergency Dispatch Simulator computed match
+  const simResult = useMemo(() => {
+    const allowed = new Set(COMPATIBILITY[simGroup]?.receive || []);
+    const bankMap = new Map(bankRows.map((b) => [Number(b.bank_id), b]));
+
+    const matchingStock = stockRows
+      .filter((s) => {
+        if (!allowed.has(s.blood_group)) return false;
+        if (simComponent !== 'Any' && s.component_type !== simComponent) return false;
+        return Number(s.units_available) > 0;
+      })
+      .map((s) => ({
+        ...s,
+        bank: bankMap.get(Number(s.bank_id)),
+      }))
+      .sort((a, b) => Number(b.units_available) - Number(a.units_available));
+
+    const totalMatchedUnits = matchingStock.reduce((sum, s) => sum + Number(s.units_available || 0), 0);
+
+    const matchingDonors = donorRows
+      .filter((d) => allowed.has(d.blood_group))
+      .map((d) => ({
+        ...d,
+        quarantined: flaggedDonorIds.has(Number(d.donor_id)),
+      }));
+
+    const clearedDonors = matchingDonors.filter((d) => !d.quarantined);
+    const quarantinedCount = matchingDonors.length - clearedDonors.length;
+
+    return {
+      matchingStock,
+      totalMatchedUnits,
+      fulfilled: totalMatchedUnits >= Number(simUnits || 0),
+      clearedDonors,
+      quarantinedCount,
+    };
+  }, [simGroup, simUnits, simComponent, stockRows, bankRows, donorRows, flaggedDonorIds]);
+
+  // City Network Telemetry
+  const cityNodes = useMemo(() => {
+    const normalizeCity = (c) => (c || 'Unknown').replace('_', ' ').trim();
+    const map = new Map();
+    const ensure = (city) => {
+      const key = normalizeCity(city);
+      if (!map.has(key)) map.set(key, { city: key, donors: 0, hospitals: 0, banks: 0 });
+      return map.get(key);
+    };
+    donorRows.forEach((d) => { ensure(d.city).donors += 1; });
+    hospitalRows.forEach((h) => { ensure(h.city).hospitals += 1; });
+    bankRows.forEach((b) => { ensure(b.city).banks += 1; });
+    return [...map.values()].sort((a, b) => (b.donors + b.hospitals + b.banks) - (a.donors + a.hospitals + a.banks));
+  }, [donorRows, hospitalRows, bankRows]);
+
+  async function handleEmergencyDispatch() {
+    const rec = recipientRows.find((r) => String(r.recipient_id) === String(simRecipientId)) || recipientRows[0];
+    if (!rec) {
+      onToast?.('No recipient found to log request.', 'error');
+      return;
+    }
+    setDispatching(true);
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      await api.createRow('blood_request', {
+        recipient_id: rec.recipient_id,
+        hospital_id: rec.hospital_id || 1,
+        blood_group: simGroup,
+        request_date: today,
+        priority: 'High',
+        request_status: 'Pending',
+      });
+      onToast?.(`High-priority ${simGroup} request dispatched for ${rec.name}!`);
+      await loadDashboard();
+      onDataChange?.();
+    } catch (err) {
+      onToast?.(err.message, 'error');
+    } finally {
+      setDispatching(false);
+    }
+  }
 
   if (loading && !data) {
     return <div className="panel">Initializing HemoPulse telemetry...</div>;
@@ -157,8 +264,8 @@ export default function DashboardView({ onNavigate }) {
           <h3>Real-Time Blood Inventory &amp; Donor Network</h3>
           <p>
             Unified monitoring across {counts.totalBanks ?? 0} blood banks, {counts.totalHospitals ?? 0} partner
-            hospitals, and {counts.totalUnits ?? 0} active units. Inspect compatibility, lab screenings, and urgent
-            requests from one command view.
+            hospitals, and {counts.totalUnits ?? 0} active units. Inspect compatibility, run emergency cross-match
+            dispatches, and monitor lab safety gates in real time.
           </p>
           <div className="hero-actions">
             <button type="button" className="btn btn-primary" onClick={() => onNavigate('donor')}>
@@ -168,7 +275,7 @@ export default function DashboardView({ onNavigate }) {
               <Activity size={16} aria-hidden="true" /> Blood Requests
             </button>
             <button type="button" className="btn btn-secondary" onClick={loadDashboard}>
-              <RefreshCw size={16} aria-hidden="true" /> Sync Data
+              <RefreshCw size={16} aria-hidden="true" /> Sync Telemetry
             </button>
           </div>
         </div>
@@ -218,6 +325,156 @@ export default function DashboardView({ onNavigate }) {
           );
         })}
       </div>
+
+      {/* Emergency Cross-Match & Dispatch Simulator */}
+      <section className="panel hud-panel" aria-labelledby="dispatch-heading">
+        <div className="panel-header">
+          <div>
+            <h3 id="dispatch-heading" className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Zap size={18} color="#38bdf8" aria-hidden="true" />
+              <span>Emergency Blood Dispatch &amp; Cross-Match Simulator</span>
+            </h3>
+            <p className="panel-subtitle">
+              Trace compatible stock batches, lab safety clearance, and eligible donors in real time
+            </p>
+          </div>
+          <span className={`pill ${simResult.fulfilled ? 'pill-green' : 'pill-amber'}`}>
+            {simResult.fulfilled
+              ? `READY: ${simResult.totalMatchedUnits} units available`
+              : `SHORTAGE: ${simResult.totalMatchedUnits}/${simUnits} units`}
+          </span>
+        </div>
+
+        <div className="dispatch-controls">
+          <div className="field">
+            <label htmlFor="sim-bg">Needed Blood Group</label>
+            <select id="sim-bg" value={simGroup} onChange={(e) => setSimGroup(e.target.value)}>
+              {BLOOD_GROUPS.map((bg) => (
+                <option key={bg} value={bg}>{bg}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="sim-comp">Component</label>
+            <select id="sim-comp" value={simComponent} onChange={(e) => setSimComponent(e.target.value)}>
+              <option value="Any">Any Component</option>
+              <option value="Whole Blood">Whole Blood</option>
+              <option value="Plasma">Plasma</option>
+              <option value="Platelets">Platelets</option>
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="sim-units">Units Required</label>
+            <input
+              id="sim-units"
+              type="number"
+              min={1}
+              max={200}
+              value={simUnits}
+              onChange={(e) => setSimUnits(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="sim-rec">Recipient</label>
+            <select id="sim-rec" value={simRecipientId} onChange={(e) => setSimRecipientId(e.target.value)}>
+              {recipientRows.map((r) => (
+                <option key={r.recipient_id} value={r.recipient_id}>
+                  #{r.recipient_id} — {r.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={dispatching}
+            onClick={handleEmergencyDispatch}
+          >
+            <Send size={15} aria-hidden="true" />
+            <span>{dispatching ? 'Dispatching...' : 'Dispatch Urgent Request'}</span>
+          </button>
+        </div>
+
+        <div className="dispatch-grid">
+          <div className="dispatch-stage">
+            <div className="dispatch-stage-head">
+              <span>1. Compatible Stock Batches</span>
+              <span>{simResult.matchingStock.length} found</span>
+            </div>
+            {simResult.matchingStock.length === 0 ? (
+              <p style={{ margin: 0, fontSize: '0.83rem', color: 'var(--text-muted)' }}>
+                No matching batches for this component/group.
+              </p>
+            ) : (
+              simResult.matchingStock.slice(0, 4).map((s) => (
+                <div key={s.stock_id} className="dispatch-match-row">
+                  <div>
+                    <strong>{s.bank?.bank_name || `Bank #${s.bank_id}`}</strong>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                      {s.component_type} • Exp <span className="mono">{s.expiry_date}</span>
+                    </div>
+                  </div>
+                  <span className="pill pill-blood">
+                    {s.blood_group} ({s.units_available}u)
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="dispatch-stage">
+            <div className="dispatch-stage-head">
+              <span>2. Lab Safety Gate</span>
+              <span>{simResult.quarantinedCount} quarantined</span>
+            </div>
+            <div className="dispatch-match-row">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <ShieldCheck size={16} color="#34d399" aria-hidden="true" />
+                <span>Cleared Compatible Donors</span>
+              </span>
+              <span className="pill pill-green">{simResult.clearedDonors.length}</span>
+            </div>
+            <div className="dispatch-match-row">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <ShieldAlert size={16} color="#fca5a5" aria-hidden="true" />
+                <span>Excluded (Positive Screening)</span>
+              </span>
+              <span className="pill pill-red">{simResult.quarantinedCount}</span>
+            </div>
+            <div className="dispatch-match-row">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <CheckCircle2 size={16} color="#38bdf8" aria-hidden="true" />
+                <span>Allowed Donor Groups</span>
+              </span>
+              <span className="mono" style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>
+                {COMPATIBILITY[simGroup].receive.join(', ')}
+              </span>
+            </div>
+          </div>
+
+          <div className="dispatch-stage">
+            <div className="dispatch-stage-head">
+              <span>3. Ready-to-Call Donors</span>
+              <span>{simResult.clearedDonors.length} cleared</span>
+            </div>
+            {simResult.clearedDonors.slice(0, 4).map((d) => (
+              <div key={d.donor_id} className="dispatch-match-row">
+                <div>
+                  <strong>{d.name}</strong>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    {d.city} • <span className="mono">{d.phone}</span>
+                  </div>
+                </div>
+                <span className="pill pill-green">{d.blood_group}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Interactive Blood Vial Matrix + Compatibility Explorer */}
       <section className="panel" aria-labelledby="blood-vials-heading">
@@ -294,7 +551,35 @@ export default function DashboardView({ onNavigate }) {
         </div>
       </section>
 
-      {/* Component Breakdown Donut + Clinical Alert Radar + Bank Capacity */}
+      {/* Regional Network Hub */}
+      <section className="panel" aria-labelledby="city-network-heading">
+        <div className="panel-header">
+          <div>
+            <h3 id="city-network-heading" className="panel-title">Regional City Network Hub</h3>
+            <p className="panel-subtitle">
+              Live geographical footprint across Donors, Partner Hospitals, and Blood Banks
+            </p>
+          </div>
+          <span className="pill pill-blue">{cityNodes.length} active cities</span>
+        </div>
+        <div className="city-grid">
+          {cityNodes.slice(0, 8).map((node) => (
+            <div key={node.city} className="city-node">
+              <div className="city-node-name">
+                <span>{node.city}</span>
+                <MapPin size={15} color="#38bdf8" aria-hidden="true" />
+              </div>
+              <div className="city-metrics">
+                <span className="pill pill-blood">{node.donors} Donor(s)</span>
+                <span className="pill pill-blue">{node.hospitals} Hosp</span>
+                <span className="pill pill-green">{node.banks} Bank</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Component Breakdown Donut + Clinical Alert Radar */}
       <div className="two-col">
         <section className="panel" aria-labelledby="component-donut-heading">
           <div className="panel-header">

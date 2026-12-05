@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   Building2,
   CalendarClock,
+  CheckCircle2,
   Database,
   Droplets,
   FlaskConical,
@@ -75,6 +77,17 @@ export default function App() {
   const [health, setHealth] = useState({ checked: false, mode: 'live', database: '' });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [toast, setToast] = useState(null);
+
+  function showToast(message, type = 'success') {
+    setToast({ message, type, id: Date.now() });
+  }
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   async function refreshCounts() {
     const pairs = await Promise.all(
@@ -118,6 +131,7 @@ export default function App() {
     api.resetDemoData();
     setRefreshKey((k) => k + 1);
     refreshCounts();
+    showToast('Restored initial SQL sample records.');
   }
 
   return (
@@ -208,19 +222,41 @@ export default function App() {
 
         <main className="page-body">
           {activeTab === 'dashboard' ? (
-            <DashboardView key={`dash-${refreshKey}`} onNavigate={navigateTo} />
+            <DashboardView
+              key={`dash-${refreshKey}`}
+              onNavigate={navigateTo}
+              onToast={showToast}
+              onDataChange={refreshCounts}
+            />
           ) : meta[activeTab] ? (
             <DataTableView
               key={`${activeTab}-${refreshKey}`}
               tableName={activeTab}
               config={meta[activeTab]}
               onDataChange={refreshCounts}
+              onToast={showToast}
             />
           ) : (
             <div className="panel">Loading table configuration...</div>
           )}
         </main>
       </div>
+
+      {toast && (
+        <div
+          key={toast.id}
+          role="status"
+          aria-live="polite"
+          className={`hud-toast ${toast.type === 'error' ? 'error' : ''}`}
+        >
+          {toast.type === 'error' ? (
+            <AlertTriangle size={18} aria-hidden="true" />
+          ) : (
+            <CheckCircle2 size={18} aria-hidden="true" />
+          )}
+          <span>{toast.message}</span>
+        </div>
+      )}
     </div>
   );
 }

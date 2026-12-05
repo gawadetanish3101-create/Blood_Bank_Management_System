@@ -9,7 +9,6 @@ import {
   HeartHandshake,
   Hospital,
   LayoutDashboard,
-  ShieldCheck,
   Sparkles,
   Stethoscope,
   Zap,
@@ -268,50 +267,6 @@ export default function HomeView({ onNavigate, effectsActive = true }) {
               </button>
             );
           })}
-        </div>
-      </section>
-
-      <section className="panel hud-panel" aria-labelledby="er-flow-heading">
-        <div className="panel-header">
-          <div>
-            <h3 id="er-flow-heading" className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <ShieldCheck size={18} color="#34d399" aria-hidden="true" />
-              <span>Relational MySQL Architecture</span>
-            </h3>
-            <p className="panel-subtitle">Foreign-key data pipelines modeled from <code>database/schema.sql</code></p>
-          </div>
-        </div>
-        <div className="schema-flow-grid">
-          <div className="schema-pipe">
-            <span className="schema-pipe-title">1. Donation &amp; Screening Pipeline</span>
-            <div className="schema-nodes">
-              <span className="pill pill-blood">donor</span>
-              <span>→</span>
-              <span className="pill pill-amber">blood_donation</span>
-              <span>→</span>
-              <span className="pill pill-green">blood_test</span>
-            </div>
-          </div>
-          <div className="schema-pipe">
-            <span className="schema-pipe-title">2. Inventory &amp; Dispatch Ledger</span>
-            <div className="schema-nodes">
-              <span className="pill pill-blue">blood_bank</span>
-              <span>→</span>
-              <span className="pill pill-blood">blood_stock</span>
-              <span>→</span>
-              <span className="pill pill-green">blood_transaction</span>
-            </div>
-          </div>
-          <div className="schema-pipe">
-            <span className="schema-pipe-title">3. Hospital &amp; Recipient Care</span>
-            <div className="schema-nodes">
-              <span className="pill pill-blue">hospital</span>
-              <span>→</span>
-              <span className="pill pill-amber">recipient</span>
-              <span>→</span>
-              <span className="pill pill-red">blood_request</span>
-            </div>
-          </div>
         </div>
       </section>
     </>

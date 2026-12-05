@@ -1,21 +1,17 @@
-# Blood Bank Management System
+# LifeLine Hub — Blood Bank Management System
 
-A complete, responsive full-stack **Blood Bank Management System** built with **React (Vite)**, **Node.js + Express**, and **MySQL 8.0**, designed directly around the `Blood_Bank_Management_System` database schema.
+A complete, responsive full-stack **Blood Bank Management System** (**LifeLine Hub**) built with **React (Vite)**, **Node.js + Express**, and **MySQL 8.0**, designed directly around the `Blood_Bank_Management_System` database schema.
 
 ## Features
 
-- **Overview Dashboard**: Live KPIs (donors, recipients, blood banks, available units, pending requests, scheduled appointments), blood-group stock matrix, bank-wise inventory bars, recent requests, recent donations, and upcoming appointments.
+- **Full-Stage Bio-Telemetry Home Page**: Interactive `<canvas>` red-blood-cell network, shockwave bio-core orb, instant ABO/Rh compatibility scanner, and clickable system module cards.
+- **Command Overview Dashboard**: Live KPIs, interactive liquid blood-group vials & compatibility matrix, Emergency Blood Dispatch & Cross-Match Simulator, Regional City Network Hub, Component Mix SVG donut chart, and Clinical Alert Radar.
 - **Full CRUD Management for All 12 MySQL Tables**:
   - `donor`, `recipient`, `hospital`, `blood_bank`
   - `blood_stock`, `blood_donation`, `blood_request`, `blood_transaction`
   - `blood_test`, `appointment`, `doctor`, `staff`
-- **Search, Filter & Sort**: Instant search across columns, blood-group filtering, and accessible sortable headers.
+- **Search, Filter, Sort, Cards View & CSV Export**: Instant search across columns, blood-group filtering, sortable headers, dual Table/Cards layout, SQL constraint badges, and one-click CSV export.
 - **Foreign-Key Smart Dropdowns**: Linked fields (`donor_id`, `hospital_id`, `bank_id`, `recipient_id`, `donation_id`, `request_id`, `stock_id`) load readable options from the database.
-- **Stored Procedures Explorer**: Run all 4 MySQL stored procedures directly from the UI:
-  - `GetDonorsByBloodGroup`
-  - `GetDonationsByDonor`
-  - `GetRecipientsByHospital`
-  - `GetAvailableStockByBank`
 - **Frontend Preview Mode + Live Backend Integration**:
   - Works **out-of-the-box as a standalone frontend on Vercel** using sample data seeded from `database/schema.sql` (persisted in `localStorage` with full SQL constraint checks).
   - Automatically switches to **live MySQL data** whenever the Express backend (`server/`) is connected (locally via Vite proxy or via `VITE_API_URL` in production).
@@ -43,9 +39,10 @@ Blood_Bank_Management/
 │   │   ├── App.jsx
 │   │   ├── styles.css
 │   │   └── components/
+│   │       ├── BioCanvas.jsx
 │   │       ├── DashboardView.jsx
 │   │       ├── DataTableView.jsx
-│   │       └── ProceduresView.jsx
+│   │       └── HomeView.jsx
 │   └── package.json
 ├── scripts/
 │   └── dev.js              # Starts Express API + Vite React dev server

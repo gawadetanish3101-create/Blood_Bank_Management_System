@@ -112,7 +112,7 @@ export default function HomeView({ onNavigate, effectsActive = true }) {
 
   return (
     <>
-      <section className="landing-hero full-stage" aria-label="Welcome to HemoPulse">
+      <section className="landing-hero full-stage" aria-label="Welcome to LifeLine Hub">
         <div className="hero-content-col">
           <div className="hero-ticker">
             <span className="pulse-dot" aria-hidden="true" />
@@ -120,7 +120,7 @@ export default function HomeView({ onNavigate, effectsActive = true }) {
           </div>
 
           <h3 className="landing-title">
-            Next-Gen Blood Bank Telemetry &amp; Life-Link OS
+            LifeLine Hub — Next-Gen Blood Bank Telemetry OS
           </h3>
 
           <p className="landing-lead">

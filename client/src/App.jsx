@@ -128,9 +128,9 @@ export default function App() {
 
   const currentTitle =
     activeTab === 'home'
-      ? 'HemoPulse // Blood Bank Network'
+      ? 'LifeLine Hub // Blood Bank Network'
       : activeTab === 'dashboard'
-      ? 'HemoPulse Command Center'
+      ? 'LifeLine Hub Command Center'
       : meta[activeTab]?.label || activeTab;
 
   function navigateTo(tab) {
@@ -155,7 +155,7 @@ export default function App() {
             <Droplets size={22} />
           </div>
           <div>
-            <h1>HemoPulse</h1>
+            <h1>LifeLine Hub</h1>
             <p>Blood Bank OS</p>
           </div>
         </div>

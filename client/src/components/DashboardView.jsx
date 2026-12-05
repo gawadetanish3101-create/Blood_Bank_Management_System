@@ -217,7 +217,7 @@ export default function DashboardView({ onNavigate, onToast, onDataChange }) {
   }
 
   if (loading && !data) {
-    return <div className="panel">Initializing HemoPulse telemetry...</div>;
+    return <div className="panel">Initializing LifeLine Hub telemetry...</div>;
   }
 
   if (error) {
@@ -259,7 +259,7 @@ export default function DashboardView({ onNavigate, onToast, onDataChange }) {
         <div>
           <div className="hero-eyebrow">
             <span className="pulse-dot" aria-hidden="true" />
-            <span>HemoPulse Live Bio-Telemetry</span>
+            <span>LifeLine Hub Live Bio-Telemetry</span>
           </div>
           <h3>Real-Time Blood Inventory &amp; Donor Network</h3>
           <p>

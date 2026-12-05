@@ -4,6 +4,7 @@ export const TABLE_CONFIG = {
     singular: 'Donor',
     primaryKey: 'donor_id',
     autoIncrement: false,
+    constraints: "PK donor_id • CHECK (age >= 18) • phone UNIQUE • email UNIQUE • city DEFAULT 'Unknown'",
     columns: [
       { name: 'donor_id', label: 'Donor ID', type: 'number', required: false, isPk: true },
       { name: 'name', label: 'Full Name', type: 'text', required: true },
@@ -19,6 +20,7 @@ export const TABLE_CONFIG = {
     singular: 'Hospital',
     primaryKey: 'hospital_id',
     autoIncrement: false,
+    constraints: 'PK hospital_id • phone CHAR(10) UNIQUE',
     columns: [
       { name: 'hospital_id', label: 'Hospital ID', type: 'number', required: false, isPk: true },
       { name: 'Address', label: 'Address', type: 'text', required: true },
@@ -33,6 +35,7 @@ export const TABLE_CONFIG = {
     singular: 'Recipient',
     primaryKey: 'recipient_id',
     autoIncrement: false,
+    constraints: 'PK recipient_id • FK hospital_id • CHECK (age >= 0) • phone UNIQUE',
     columns: [
       { name: 'recipient_id', label: 'Recipient ID', type: 'number', required: false, isPk: true },
       { name: 'hospital_id', label: 'Hospital ID', type: 'number', required: true, fk: 'hospital' },
@@ -49,6 +52,7 @@ export const TABLE_CONFIG = {
     singular: 'Blood Bank',
     primaryKey: 'bank_id',
     autoIncrement: true,
+    constraints: 'PK bank_id (AUTO_INCREMENT) • email UNIQUE',
     columns: [
       { name: 'bank_id', label: 'Bank ID', type: 'number', required: false, isPk: true },
       { name: 'bank_name', label: 'Bank Name', type: 'text', required: true },
@@ -64,6 +68,7 @@ export const TABLE_CONFIG = {
     singular: 'Stock Entry',
     primaryKey: 'stock_id',
     autoIncrement: true,
+    constraints: 'PK stock_id (AUTO_INCREMENT) • FK bank_id • units_available DEFAULT 0',
     columns: [
       { name: 'stock_id', label: 'Stock ID', type: 'number', required: false, isPk: true },
       { name: 'bank_id', label: 'Bank ID', type: 'number', required: true, fk: 'blood_bank' },
@@ -79,6 +84,7 @@ export const TABLE_CONFIG = {
     singular: 'Donation',
     primaryKey: 'donation_id',
     autoIncrement: true,
+    constraints: "PK donation_id • FK donor_id, bank_id • CHECK (quantity < 350) • SET('pending','done')",
     columns: [
       { name: 'donation_id', label: 'Donation ID', type: 'number', required: false, isPk: true },
       { name: 'donor_id', label: 'Donor ID', type: 'number', required: true, fk: 'donor' },
@@ -95,6 +101,7 @@ export const TABLE_CONFIG = {
     singular: 'Blood Request',
     primaryKey: 'request_id',
     autoIncrement: true,
+    constraints: 'PK request_id • FK recipient_id, hospital_id • ENUM blood_group, priority, request_status',
     columns: [
       { name: 'request_id', label: 'Request ID', type: 'number', required: false, isPk: true },
       { name: 'recipient_id', label: 'Recipient ID', type: 'number', required: true, fk: 'recipient' },
@@ -110,6 +117,7 @@ export const TABLE_CONFIG = {
     singular: 'Transaction',
     primaryKey: 'transaction_id',
     autoIncrement: true,
+    constraints: 'PK transaction_id • FK request_id, stock_id • ENUM transaction_type, status',
     columns: [
       { name: 'transaction_id', label: 'Transaction ID', type: 'number', required: false, isPk: true },
       { name: 'request_id', label: 'Request ID', type: 'number', required: true, fk: 'blood_request' },
@@ -125,6 +133,7 @@ export const TABLE_CONFIG = {
     singular: 'Doctor',
     primaryKey: 'doctor_id',
     autoIncrement: true,
+    constraints: 'PK doctor_id • FK hospital_id • phone(10), email, licence_number UNIQUE • CHECK (experience >= 0)',
     columns: [
       { name: 'doctor_id', label: 'Doctor ID', type: 'number', required: false, isPk: true },
       { name: 'doctor_name', label: 'Doctor Name', type: 'text', required: true },
@@ -141,6 +150,7 @@ export const TABLE_CONFIG = {
     singular: 'Staff Member',
     primaryKey: 'staff_id',
     autoIncrement: true,
+    constraints: "PK staff_id • CHECK (gender IN ('male','female','other')) • phone(10), email UNIQUE • CHECK (salary > 0)",
     columns: [
       { name: 'staff_id', label: 'Staff ID', type: 'number', required: false, isPk: true },
       { name: 'staff_name', label: 'Staff Name', type: 'text', required: true },
@@ -157,6 +167,7 @@ export const TABLE_CONFIG = {
     singular: 'Blood Test',
     primaryKey: 'test_id',
     autoIncrement: true,
+    constraints: 'PK test_id • FK donation_id, donor_id',
     columns: [
       { name: 'test_id', label: 'Test ID', type: 'number', required: false, isPk: true },
       { name: 'donation_id', label: 'Donation ID', type: 'number', required: true, fk: 'blood_donation' },
@@ -173,6 +184,7 @@ export const TABLE_CONFIG = {
     singular: 'Appointment',
     primaryKey: 'appointment_id',
     autoIncrement: true,
+    constraints: 'PK appointment_id • FK donor_id, bank_id',
     columns: [
       { name: 'appointment_id', label: 'Appointment ID', type: 'number', required: false, isPk: true },
       { name: 'donor_id', label: 'Donor ID', type: 'number', required: true, fk: 'donor' },

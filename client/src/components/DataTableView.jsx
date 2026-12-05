@@ -365,6 +365,11 @@ export default function DataTableView({ tableName, config, onDataChange, onToast
           <p className="panel-subtitle">
             Table <code>{tableName}</code> • {filteredAndSorted.length} of {rows.length} record(s)
           </p>
+          {config.constraints && (
+            <div className="constraints-bar">
+              <span>SQL Constraints: {config.constraints}</span>
+            </div>
+          )}
         </div>
 
         <div className="toolbar">

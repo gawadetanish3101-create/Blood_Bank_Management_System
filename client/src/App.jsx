@@ -9,6 +9,7 @@ import {
   Droplets,
   FlaskConical,
   HeartHandshake,
+  Home,
   Hospital,
   LayoutDashboard,
   Menu,
@@ -20,11 +21,15 @@ import {
 import { api } from './api';
 import DashboardView from './components/DashboardView';
 import DataTableView from './components/DataTableView';
+import HomeView from './components/HomeView';
 
 const NAV_GROUPS = [
   {
     title: 'Command',
-    items: [{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }],
+    items: [
+      { id: 'home', label: 'Home', icon: Home },
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    ],
   },
   {
     title: 'Core Entities',
@@ -71,7 +76,7 @@ const TABLE_IDS = [
 ];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState('home');
   const [meta, setMeta] = useState({});
   const [tableCounts, setTableCounts] = useState({});
   const [health, setHealth] = useState({ checked: false, mode: 'live', database: '' });
@@ -118,7 +123,9 @@ export default function App() {
   }, []);
 
   const currentTitle =
-    activeTab === 'dashboard'
+    activeTab === 'home'
+      ? 'HemoPulse // Blood Bank Network'
+      : activeTab === 'dashboard'
       ? 'HemoPulse Command Center'
       : meta[activeTab]?.label || activeTab;
 
@@ -221,7 +228,9 @@ export default function App() {
         </header>
 
         <main className="page-body">
-          {activeTab === 'dashboard' ? (
+          {activeTab === 'home' ? (
+            <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} />
+          ) : activeTab === 'dashboard' ? (
             <DashboardView
               key={`dash-${refreshKey}`}
               onNavigate={navigateTo}

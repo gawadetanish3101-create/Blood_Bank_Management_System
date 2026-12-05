@@ -10,13 +10,34 @@ import {
   Hospital,
   LayoutDashboard,
   ShieldCheck,
+  Sparkles,
   Stethoscope,
   Zap,
 } from 'lucide-react';
 import { api } from '../api';
 
-export default function HomeView({ onNavigate }) {
+const TICKER_MESSAGES = [
+  'BIO-TELEMETRY ONLINE // 12 MYSQL TABLES SYNCHRONIZED',
+  'CROSS-MATCH ENGINE // 8 ABO/RH BLOOD GROUPS MONITORED',
+  'LAB SAFETY GATE // HIV • HEPATITIS • MALARIA SCREENING ACTIVE',
+  'REGIONAL DISPATCH // MUMBAI • PUNE • THANE • NASHIK • NAGPUR',
+];
+
+const QUICK_COMPAT = {
+  'O-': 'Universal Red-Cell Donor • Can donate to all 8 groups',
+  'O+': 'High Demand • Compatible with O+, A+, B+, AB+',
+  'A-': 'Rare Negative • Compatible with A-, A+, AB-, AB+',
+  'A+': 'Receives from O-, O+, A-, A+ • Donates to A+, AB+',
+  'B-': 'Rare Negative • Compatible with B-, B+, AB-, AB+',
+  'B+': 'Receives from O-, O+, B-, B+ • Donates to B+, AB+',
+  'AB-': 'Universal Plasma Donor • Rare Rh-negative group',
+  'AB+': 'Universal Recipient • Can receive from all 8 blood groups',
+};
+
+export default function HomeView({ onNavigate, effectsActive = true }) {
   const [counts, setCounts] = useState(null);
+  const [tickerIdx, setTickerIdx] = useState(0);
+  const [activeBlood, setActiveBlood] = useState('O-');
 
   useEffect(() => {
     api
@@ -24,6 +45,14 @@ export default function HomeView({ onNavigate }) {
       .then((res) => setCounts(res.counts))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!effectsActive) return undefined;
+    const id = setInterval(() => {
+      setTickerIdx((i) => (i + 1) % TICKER_MESSAGES.length);
+    }, 3200);
+    return () => clearInterval(id);
+  }, [effectsActive]);
 
   const modules = [
     {
@@ -84,20 +113,24 @@ export default function HomeView({ onNavigate }) {
 
   return (
     <>
-      <section className="landing-hero" aria-label="Welcome to HemoPulse">
-        <div>
-          <div className="hero-eyebrow">
+      <section className="landing-hero full-stage" aria-label="Welcome to HemoPulse">
+        <div className="hero-content-col">
+          <div className="hero-ticker">
             <span className="pulse-dot" aria-hidden="true" />
-            <span>MYSQL 8.0 • 12 RELATIONAL TABLES • BIO-TELEMETRY UI</span>
+            <span>{TICKER_MESSAGES[tickerIdx]}</span>
           </div>
-          <h3 className="landing-title">HemoPulse Blood Bank Management System</h3>
+
+          <h3 className="landing-title">
+            Next-Gen Blood Bank Telemetry &amp; Life-Link OS
+          </h3>
+
           <p className="landing-lead">
-            A real-time bio-telemetry command portal engineered for{' '}
-            <code>Blood_Bank_Management_System</code>. Track compatible blood stock, screen lab results, dispatch
-            urgent hospital requests, and manage every database entity from one futuristic workspace.
+            Full-spectrum command center for <code>Blood_Bank_Management_System</code>. Watch compatible blood stock,
+            lab screenings, emergency hospital dispatches, and donor registries pulse together in real time.
           </p>
+
           <div className="hero-actions">
-            <button type="button" className="btn btn-primary" onClick={() => onNavigate('dashboard')}>
+            <button type="button" className="btn btn-primary btn-glow" onClick={() => onNavigate('dashboard')}>
               <LayoutDashboard size={17} aria-hidden="true" />
               <span>Launch Command Dashboard</span>
               <ArrowRight size={16} aria-hidden="true" />
@@ -111,19 +144,56 @@ export default function HomeView({ onNavigate }) {
               <span>Donor Registry</span>
             </button>
           </div>
+
+          {/* Interactive Instant ABO Scanner */}
+          <div className="quick-blood-strip">
+            <div className="quick-blood-head">
+              <Sparkles size={14} color="#38bdf8" aria-hidden="true" />
+              <span>INSTANT ABO/RH TELEMETRY SCANNER</span>
+            </div>
+            <div className="pill-row">
+              {Object.keys(QUICK_COMPAT).map((bg) => (
+                <button
+                  key={bg}
+                  type="button"
+                  className={`scan-pill ${activeBlood === bg ? 'active' : ''}`}
+                  aria-pressed={activeBlood === bg}
+                  onClick={() => setActiveBlood(bg)}
+                >
+                  {bg}
+                </button>
+              ))}
+            </div>
+            <div className="scan-readout">
+              <strong className="mono" style={{ color: '#fda4af' }}>[{activeBlood}]</strong>{' '}
+              <span>{QUICK_COMPAT[activeBlood]}</span>
+            </div>
+          </div>
         </div>
 
-        <div className="bio-orb-stage" aria-hidden="true">
+        <div className={`bio-orb-stage large ${effectsActive ? 'animated' : ''}`} aria-hidden="true">
+          <div className="shockwave-ring s1" />
+          <div className="shockwave-ring s2" />
           <div className="bio-ring bio-ring-1" />
           <div className="bio-ring bio-ring-2" />
           <div className="bio-ring bio-ring-3" />
-          <div className="bio-core">
-            <Droplets size={34} />
+          <div className="bio-core large-core">
+            <Droplets size={42} />
+            <span className="core-tag">{activeBlood}</span>
           </div>
           <span className="orbit-chip top">O- UNIVERSAL</span>
-          <span className="orbit-chip right">A+ / B+</span>
+          <span className="orbit-chip right">LIVE STOCK: {counts?.totalUnits ?? 182}u</span>
           <span className="orbit-chip bottom">AB+ RECEIVER</span>
-          <span className="orbit-chip left">SAFE LAB</span>
+          <span className="orbit-chip left">DONORS: {counts?.totalDonors ?? 10}</span>
+        </div>
+
+        <div className="ecg-ribbon" aria-hidden="true">
+          <svg viewBox="0 0 900 48" preserveAspectRatio="none" className="ecg-ribbon-svg">
+            <path
+              className={`ecg-line ${effectsActive ? 'animated-wide' : ''}`}
+              d="M0,26 L90,26 L108,26 L118,12 L129,40 L141,4 L154,44 L166,26 L260,26 L274,18 L286,26 L410,26 L422,12 L433,40 L445,4 L458,44 L470,26 L580,26 L594,18 L606,26 L730,26 L742,12 L753,40 L765,4 L778,44 L790,26 L900,26"
+            />
+          </svg>
         </div>
       </section>
 
@@ -179,7 +249,7 @@ export default function HomeView({ onNavigate }) {
           {modules.map((mod) => {
             const Icon = mod.icon;
             return (
-              <button key={mod.title} type="button" className="bento-card" onClick={() => onNavigate(mod.target)}>
+              <button key={mod.title} type="button" className="bento-card holo-card" onClick={() => onNavigate(mod.target)}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
                     <span className="kpi-icon" style={{ background: mod.bg, color: mod.color }} aria-hidden="true">

@@ -1524,3 +1524,204 @@ dialog.app-dialog::backdrop {
     text-align: start;
   }
 }
+
+/* Full-Page Animated Bio-Cell Canvas */
+.bio-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* Full-Viewport Home Hero Stage */
+.landing-hero.full-stage {
+  min-height: clamp(540px, 78dvh, 760px);
+  padding-bottom: 4.5rem;
+  align-content: center;
+}
+
+.hero-content-col {
+  position: relative;
+  z-index: 2;
+}
+
+.hero-ticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(5, 7, 14, 0.78);
+  border: 1px solid rgba(244, 63, 94, 0.4);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  letter-spacing: 0.08em;
+  color: #fda4af;
+  margin-bottom: 1rem;
+}
+
+.btn-glow {
+  box-shadow: 0 0 28px rgba(244, 63, 94, 0.48), 0 4px 16px rgba(244, 63, 94, 0.35);
+}
+
+.quick-blood-strip {
+  margin-top: 1.5rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--radius-sm);
+  background: rgba(5, 7, 14, 0.74);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.quick-blood-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--cyan);
+}
+
+.scan-pill {
+  min-height: 34px;
+  padding: 0.25rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+.scan-pill:hover {
+  border-color: rgba(244, 63, 94, 0.6);
+  transform: translateY(-1px);
+}
+
+.scan-pill.active {
+  background: var(--crimson);
+  border-color: #fda4af;
+  color: #fff;
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.55);
+}
+
+.scan-readout {
+  font-size: 0.84rem;
+  color: #e2e8f0;
+}
+
+/* Larger Shockwave Bio-Orb */
+.bio-orb-stage.large {
+  width: 300px;
+  height: 300px;
+}
+
+.bio-core.large-core {
+  width: 108px;
+  height: 108px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+}
+
+.core-tag {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.shockwave-ring {
+  position: absolute;
+  inset: 95px;
+  border-radius: 50%;
+  border: 2px solid rgba(244, 63, 94, 0.65);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bio-orb-stage.animated .shockwave-ring.s1 {
+    animation: shockwave 3s ease-out infinite;
+  }
+  .bio-orb-stage.animated .shockwave-ring.s2 {
+    animation: shockwave 3s ease-out 1.5s infinite;
+  }
+}
+
+@keyframes shockwave {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.75);
+    opacity: 0;
+  }
+}
+
+.ecg-ribbon {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 48px;
+  background: linear-gradient(180deg, transparent, rgba(244, 63, 94, 0.12));
+  border-top: 1px solid rgba(244, 63, 94, 0.22);
+  pointer-events: none;
+}
+
+.ecg-ribbon-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ecg-line.animated-wide {
+    stroke-dasharray: 980;
+    stroke-dashoffset: 980;
+    animation: ecg-wide 3.8s linear infinite;
+  }
+}
+
+@keyframes ecg-wide {
+  0% {
+    stroke-dashoffset: 980;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Holographic Hover Sheen on Bento Module Cards */
+.holo-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.holo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%);
+  transform: translateX(-110%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+
+.holo-card:hover::after {
+  transform: translateX(110%);
+}

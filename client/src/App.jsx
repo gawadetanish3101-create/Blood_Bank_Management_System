@@ -13,12 +13,15 @@ import {
   Hospital,
   LayoutDashboard,
   Menu,
+  Pause,
+  Play,
   RotateCcw,
   Stethoscope,
   UserCog,
   Users,
 } from 'lucide-react';
 import { api } from './api';
+import BioCanvas from './components/BioCanvas';
 import DashboardView from './components/DashboardView';
 import DataTableView from './components/DataTableView';
 import HomeView from './components/HomeView';
@@ -83,6 +86,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
+  const [effectsActive, setEffectsActive] = useState(true);
 
   function showToast(message, type = 'success') {
     setToast({ message, type, id: Date.now() });
@@ -142,7 +146,9 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
+    <>
+      <BioCanvas active={effectsActive} />
+      <div className="app-shell">
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Main navigation">
         <div className="brand">
           <div className="brand-icon" aria-hidden="true">
@@ -205,6 +211,15 @@ export default function App() {
 
           {health.checked && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setEffectsActive((v) => !v)}
+                title="Pause or resume background animations"
+              >
+                {effectsActive ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                <span>{effectsActive ? 'Pause FX' : 'Resume FX'}</span>
+              </button>
               <div className={`db-badge ${health.mode === 'live' ? 'ok' : 'preview'}`}>
                 <span className="pulse-dot" aria-hidden="true" />
                 <span>
@@ -229,7 +244,7 @@ export default function App() {
 
         <main className="page-body">
           {activeTab === 'home' ? (
-            <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} />
+            <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} effectsActive={effectsActive} />
           ) : activeTab === 'dashboard' ? (
             <DashboardView
               key={`dash-${refreshKey}`}
@@ -266,6 +281,7 @@ export default function App() {
           <span>{toast.message}</span>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

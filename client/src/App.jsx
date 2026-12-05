@@ -3,7 +3,6 @@ import {
   Activity,
   Building2,
   CalendarClock,
-  CheckCircle2,
   Database,
   Droplets,
   FlaskConical,
@@ -22,10 +21,8 @@ import DataTableView from './components/DataTableView';
 
 const NAV_GROUPS = [
   {
-    title: 'Overview',
-    items: [
-      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    ],
+    title: 'Command',
+    items: [{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }],
   },
   {
     title: 'Core Entities',
@@ -56,12 +53,42 @@ const NAV_GROUPS = [
   },
 ];
 
+const TABLE_IDS = [
+  'donor',
+  'recipient',
+  'hospital',
+  'blood_bank',
+  'blood_stock',
+  'blood_donation',
+  'blood_request',
+  'blood_transaction',
+  'blood_test',
+  'appointment',
+  'doctor',
+  'staff',
+];
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [meta, setMeta] = useState({});
+  const [tableCounts, setTableCounts] = useState({});
   const [health, setHealth] = useState({ checked: false, mode: 'live', database: '' });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  async function refreshCounts() {
+    const pairs = await Promise.all(
+      TABLE_IDS.map(async (t) => {
+        try {
+          const rows = await api.getTableRows(t);
+          return [t, rows.length];
+        } catch {
+          return [t, null];
+        }
+      })
+    );
+    setTableCounts(Object.fromEntries(pairs));
+  }
 
   useEffect(() => {
     const unsubscribe = api.subscribeMode((mode) => {
@@ -73,12 +100,13 @@ export default function App() {
     });
 
     api.getMeta().then(setMeta).catch(() => {});
+    refreshCounts();
     return unsubscribe;
   }, []);
 
   const currentTitle =
     activeTab === 'dashboard'
-      ? 'Overview Dashboard'
+      ? 'HemoPulse Command Center'
       : meta[activeTab]?.label || activeTab;
 
   function navigateTo(tab) {
@@ -89,6 +117,7 @@ export default function App() {
   function handleResetDemo() {
     api.resetDemoData();
     setRefreshKey((k) => k + 1);
+    refreshCounts();
   }
 
   return (
@@ -99,8 +128,8 @@ export default function App() {
             <Droplets size={22} />
           </div>
           <div>
-            <h1>BloodBank MS</h1>
-            <p>MySQL + React Portal</p>
+            <h1>HemoPulse</h1>
+            <p>Blood Bank OS</p>
           </div>
         </div>
 
@@ -112,6 +141,7 @@ export default function App() {
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const isCurrent = activeTab === item.id;
+                  const count = tableCounts[item.id];
                   return (
                     <li key={item.id}>
                       <button
@@ -120,8 +150,13 @@ export default function App() {
                         aria-current={isCurrent ? 'page' : undefined}
                         onClick={() => navigateTo(item.id)}
                       >
-                        <Icon size={17} aria-hidden="true" />
-                        <span>{item.label}</span>
+                        <span className="nav-btn-left">
+                          <Icon size={17} aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </span>
+                        {count !== undefined && count !== null && (
+                          <span className="nav-count">{count}</span>
+                        )}
                       </button>
                     </li>
                   );
@@ -149,12 +184,12 @@ export default function App() {
 
           {health.checked && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <div className={`db-badge ${health.mode === 'live' ? 'ok' : 'err'}`} style={health.mode === 'demo' ? { background: 'var(--blue-soft)', color: 'var(--blue)' } : undefined}>
-                <CheckCircle2 size={15} aria-hidden="true" />
+              <div className={`db-badge ${health.mode === 'live' ? 'ok' : 'preview'}`}>
+                <span className="pulse-dot" aria-hidden="true" />
                 <span>
                   {health.mode === 'live'
-                    ? `MySQL Connected (${health.database || 'Blood_Bank_Management_System'})`
-                    : 'Frontend Preview Mode (SQL Sample Data)'}
+                    ? `MySQL Live (${health.database || 'Blood_Bank_Management_System'})`
+                    : 'Preview Mode (SQL Sample Data)'}
                 </span>
               </div>
               {health.mode === 'demo' && (
@@ -175,7 +210,12 @@ export default function App() {
           {activeTab === 'dashboard' ? (
             <DashboardView key={`dash-${refreshKey}`} onNavigate={navigateTo} />
           ) : meta[activeTab] ? (
-            <DataTableView key={`${activeTab}-${refreshKey}`} tableName={activeTab} config={meta[activeTab]} />
+            <DataTableView
+              key={`${activeTab}-${refreshKey}`}
+              tableName={activeTab}
+              config={meta[activeTab]}
+              onDataChange={refreshCounts}
+            />
           ) : (
             <div className="panel">Loading table configuration...</div>
           )}

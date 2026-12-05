@@ -4,10 +4,12 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  LayoutGrid,
   Pencil,
   Plus,
   RefreshCw,
   Search,
+  Table2,
   Trash2,
   X,
 } from 'lucide-react';
@@ -90,12 +92,13 @@ function attachLightDismissFallback(dialogEl, onClose) {
   };
 }
 
-export default function DataTableView({ tableName, config }) {
+export default function DataTableView({ tableName, config, onDataChange }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [bloodFilter, setBloodFilter] = useState('');
+  const [viewMode, setViewMode] = useState('table'); // 'table' | 'cards'
   const [sortCol, setSortCol] = useState(config.primaryKey);
   const [sortDir, setSortDir] = useState('ascending');
   const [statusMessage, setStatusMessage] = useState('');
@@ -249,6 +252,7 @@ export default function DataTableView({ tableName, config }) {
       }
       formDialogRef.current?.close();
       await loadRows();
+      onDataChange?.();
     } catch (err) {
       setFormError(err.message);
     } finally {
@@ -266,6 +270,7 @@ export default function DataTableView({ tableName, config }) {
       deleteDialogRef.current?.close();
       setStatusMessage(`Deleted ${config.singular} #${id}.`);
       await loadRows();
+      onDataChange?.();
     } catch (err) {
       setDeleteError(err.message);
     } finally {
@@ -279,7 +284,7 @@ export default function DataTableView({ tableName, config }) {
         <div>
           <h3 className="panel-title">{config.label}</h3>
           <p className="panel-subtitle">
-            MySQL table <code>{tableName}</code> • {filteredAndSorted.length} of {rows.length} record(s)
+            Table <code>{tableName}</code> • {filteredAndSorted.length} of {rows.length} record(s)
           </p>
         </div>
 
@@ -307,12 +312,31 @@ export default function DataTableView({ tableName, config }) {
               value={bloodFilter}
               onChange={(e) => setBloodFilter(e.target.value)}
             >
-              <option value="">All Blood Groups</option>
+              <option value="">All Groups</option>
               {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((bg) => (
                 <option key={bg} value={bg}>{bg}</option>
               ))}
             </select>
           )}
+
+          <div className="segmented" role="group" aria-label="Display layout">
+            <button
+              type="button"
+              className="seg-btn"
+              aria-pressed={viewMode === 'table'}
+              onClick={() => setViewMode('table')}
+            >
+              <Table2 size={14} aria-hidden="true" /> Table
+            </button>
+            <button
+              type="button"
+              className="seg-btn"
+              aria-pressed={viewMode === 'cards'}
+              onClick={() => setViewMode('cards')}
+            >
+              <LayoutGrid size={14} aria-hidden="true" /> Cards
+            </button>
+          </div>
 
           <button type="button" className="btn btn-secondary" onClick={loadRows}>
             <RefreshCw size={16} aria-hidden="true" /> Refresh
@@ -337,6 +361,46 @@ export default function DataTableView({ tableName, config }) {
 
       {loading && rows.length === 0 ? (
         <p>Loading {config.label.toLowerCase()}...</p>
+      ) : viewMode === 'cards' ? (
+        <div className="entity-grid">
+          {filteredAndSorted.map((row) => (
+            <article key={row[config.primaryKey]} className="entity-card">
+              <div className="entity-card-head">
+                <strong className="mono" style={{ color: '#fda4af' }}>
+                  #{row[config.primaryKey]}
+                </strong>
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => openEditModal(row)}
+                    aria-label={`Edit ${config.singular} ${row[config.primaryKey]}`}
+                  >
+                    <Pencil size={13} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={() => openDeleteModal(row)}
+                    aria-label={`Delete ${config.singular} ${row[config.primaryKey]}`}
+                  >
+                    <Trash2 size={13} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+              <div className="entity-kv">
+                {config.columns
+                  .filter((c) => !c.isPk)
+                  .map((col) => (
+                    <div key={col.name} style={{ display: 'contents' }}>
+                      <span className="entity-k">{col.label}</span>
+                      <span className="entity-v">{renderCellBadge(col.name, row[col.name])}</span>
+                    </div>
+                  ))}
+              </div>
+            </article>
+          ))}
+        </div>
       ) : (
         <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby={captionId}>
           <table className="data-table">
@@ -348,11 +412,7 @@ export default function DataTableView({ tableName, config }) {
                 {config.columns.map((col) => {
                   const isSorted = sortCol === col.name;
                   return (
-                    <th
-                      key={col.name}
-                      scope="col"
-                      aria-sort={isSorted ? sortDir : undefined}
-                    >
+                    <th key={col.name} scope="col" aria-sort={isSorted ? sortDir : undefined}>
                       <button
                         type="button"
                         className="sort-btn"
@@ -385,7 +445,9 @@ export default function DataTableView({ tableName, config }) {
                 filteredAndSorted.map((row) => (
                   <tr key={row[config.primaryKey]}>
                     {config.columns.map((col) => (
-                      <td key={col.name}>{renderCellBadge(col.name, row[col.name])}</td>
+                      <td key={col.name} className={col.isPk || col.type === 'date' || col.type === 'time' ? 'mono' : undefined}>
+                        {renderCellBadge(col.name, row[col.name])}
+                      </td>
                     ))}
                     <td>
                       <div className="row-actions">
@@ -416,12 +478,7 @@ export default function DataTableView({ tableName, config }) {
       )}
 
       {/* Add / Edit Native Modal Dialog */}
-      <dialog
-        ref={formDialogRef}
-        className="app-dialog"
-        closedby="any"
-        aria-labelledby={formTitleId}
-      >
+      <dialog ref={formDialogRef} className="app-dialog" closedby="any" aria-labelledby={formTitleId}>
         <div className="dialog-head">
           <h1 id={formTitleId}>
             {editingRow ? `Edit ${config.singular} #${editingRow[config.primaryKey]}` : `Add New ${config.singular}`}
@@ -526,11 +583,7 @@ export default function DataTableView({ tableName, config }) {
           </div>
 
           <div className="dialog-foot">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => formDialogRef.current?.close()}
-            >
+            <button type="button" className="btn btn-secondary" onClick={() => formDialogRef.current?.close()}>
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={saving}>
@@ -541,12 +594,7 @@ export default function DataTableView({ tableName, config }) {
       </dialog>
 
       {/* Delete Confirmation Native Modal Dialog */}
-      <dialog
-        ref={deleteDialogRef}
-        className="app-dialog"
-        closedby="any"
-        aria-labelledby={deleteTitleId}
-      >
+      <dialog ref={deleteDialogRef} className="app-dialog" closedby="any" aria-labelledby={deleteTitleId}>
         <div className="dialog-head">
           <h1 id={deleteTitleId}>Delete {config.singular}?</h1>
           <button
@@ -568,25 +616,15 @@ export default function DataTableView({ tableName, config }) {
           )}
           <p style={{ margin: 0 }}>
             Are you sure you want to delete {config.singular}{' '}
-            <strong>#{deleteTarget?.[config.primaryKey]}</strong>? This action cannot be undone.
+            <strong className="mono">#{deleteTarget?.[config.primaryKey]}</strong>? This action cannot be undone.
           </p>
         </div>
 
         <div className="dialog-foot">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            autoFocus
-            onClick={() => deleteDialogRef.current?.close()}
-          >
+          <button type="button" className="btn btn-secondary" autoFocus onClick={() => deleteDialogRef.current?.close()}>
             Cancel
           </button>
-          <button
-            type="button"
-            className="btn btn-danger"
-            disabled={saving}
-            onClick={handleConfirmDelete}
-          >
+          <button type="button" className="btn btn-danger" disabled={saving} onClick={handleConfirmDelete}>
             {saving ? 'Deleting...' : 'Delete'}
           </button>
         </div>

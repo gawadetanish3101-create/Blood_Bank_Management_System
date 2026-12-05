@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -6,13 +6,36 @@ import {
   CalendarClock,
   Droplets,
   HeartHandshake,
+  Pause,
+  Play,
   RefreshCw,
+  ShieldAlert,
   Users,
 } from 'lucide-react';
 import { api } from '../api';
 
+const BLOOD_GROUPS = ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'];
+
+const COMPATIBILITY = {
+  'O-': { receive: ['O-'], donate: ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'] },
+  'O+': { receive: ['O-', 'O+'], donate: ['O+', 'A+', 'B+', 'AB+'] },
+  'A-': { receive: ['O-', 'A-'], donate: ['A-', 'A+', 'AB-', 'AB+'] },
+  'A+': { receive: ['O-', 'O+', 'A-', 'A+'], donate: ['A+', 'AB+'] },
+  'B-': { receive: ['O-', 'B-'], donate: ['B-', 'B+', 'AB-', 'AB+'] },
+  'B+': { receive: ['O-', 'O+', 'B-', 'B+'], donate: ['B+', 'AB+'] },
+  'AB-': { receive: ['O-', 'A-', 'B-', 'AB-'], donate: ['AB-', 'AB+'] },
+  'AB+': { receive: ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'], donate: ['AB+'] },
+};
+
+const COMPONENT_COLORS = ['#f43f5e', '#38bdf8', '#a78bfa', '#34d399'];
+
 export default function DashboardView({ onNavigate }) {
   const [data, setData] = useState(null);
+  const [stockRows, setStockRows] = useState([]);
+  const [donorRows, setDonorRows] = useState([]);
+  const [testRows, setTestRows] = useState([]);
+  const [selectedGroup, setSelectedGroup] = useState('O+');
+  const [pulseAnimated, setPulseAnimated] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -20,8 +43,16 @@ export default function DashboardView({ onNavigate }) {
     setLoading(true);
     setError('');
     try {
-      const res = await api.getDashboard();
-      setData(res);
+      const [dash, stock, donors, tests] = await Promise.all([
+        api.getDashboard(),
+        api.getTableRows('blood_stock'),
+        api.getTableRows('donor'),
+        api.getTableRows('blood_test'),
+      ]);
+      setData(dash);
+      setStockRows(stock);
+      setDonorRows(donors);
+      setTestRows(tests);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -33,8 +64,53 @@ export default function DashboardView({ onNavigate }) {
     loadDashboard();
   }, []);
 
+  const groupMap = useMemo(() => {
+    const map = new Map();
+    for (const bg of BLOOD_GROUPS) {
+      map.set(bg, { blood_group: bg, total_units: 0, batch_count: 0 });
+    }
+    for (const row of data?.stockByGroup || []) {
+      map.set(row.blood_group, row);
+    }
+    return map;
+  }, [data]);
+
+  const maxGroupUnits = useMemo(() => {
+    return Math.max(...[...groupMap.values()].map((v) => Number(v.total_units || 0)), 1);
+  }, [groupMap]);
+
+  const componentBreakdown = useMemo(() => {
+    const map = new Map();
+    let total = 0;
+    for (const s of stockRows) {
+      const key = s.component_type || 'Other';
+      const units = Number(s.units_available || 0);
+      map.set(key, (map.get(key) || 0) + units);
+      total += units;
+    }
+    return {
+      total: Math.max(total, 1),
+      items: [...map.entries()].map(([name, units], idx) => ({
+        name,
+        units,
+        color: COMPONENT_COLORS[idx % COMPONENT_COLORS.length],
+      })),
+    };
+  }, [stockRows]);
+
+  const flaggedTests = useMemo(() => {
+    return testRows.filter(
+      (t) => t.HIV_result === 'Positive' || t.Hepatitis_result === 'Positive' || t.malaria_result === 'Positive'
+    );
+  }, [testRows]);
+
+  const compatibleDonors = useMemo(() => {
+    const allowed = new Set(COMPATIBILITY[selectedGroup]?.receive || []);
+    return donorRows.filter((d) => allowed.has(d.blood_group));
+  }, [donorRows, selectedGroup]);
+
   if (loading && !data) {
-    return <div className="panel">Loading dashboard metrics from MySQL...</div>;
+    return <div className="panel">Initializing HemoPulse telemetry...</div>;
   }
 
   if (error) {
@@ -43,15 +119,11 @@ export default function DashboardView({ onNavigate }) {
         <div className="alert alert-error" role="alert">
           <AlertTriangle size={20} aria-hidden="true" />
           <div>
-            <strong>Database connection error:</strong> {error}
-            <p style={{ margin: '0.4rem 0 0', fontSize: '0.85rem' }}>
-              Make sure MySQL is running, <code>database/schema.sql</code> is imported, and{' '}
-              <code>server/.env</code> has your MySQL credentials.
-            </p>
+            <strong>Telemetry connection error:</strong> {error}
           </div>
         </div>
         <button type="button" className="btn btn-secondary" style={{ marginTop: '1rem' }} onClick={loadDashboard}>
-          <RefreshCw size={16} aria-hidden="true" /> Retry Connection
+          <RefreshCw size={16} aria-hidden="true" /> Retry
         </button>
       </div>
     );
@@ -61,27 +133,80 @@ export default function DashboardView({ onNavigate }) {
   const maxBankUnits = Math.max(...(data?.bankStocks || []).map((b) => Number(b.total_units || 0)), 1);
 
   const kpis = [
-    { label: 'Registered Donors', value: counts.totalDonors ?? 0, icon: HeartHandshake, bg: '#fdecef', color: '#c81e32', target: 'donor' },
-    { label: 'Recipients', value: counts.totalRecipients ?? 0, icon: Users, bg: '#eff6ff', color: '#1d4ed8', target: 'recipient' },
-    { label: 'Available Blood Units', value: counts.totalUnits ?? 0, icon: Droplets, bg: '#fef2f2', color: '#b91c1c', target: 'blood_stock' },
-    { label: 'Blood Banks', value: counts.totalBanks ?? 0, icon: Building2, bg: '#ecfdf5', color: '#047857', target: 'blood_bank' },
-    { label: 'Pending Requests', value: counts.pendingRequests ?? 0, icon: Activity, bg: '#fef3c7', color: '#b45309', target: 'blood_request' },
-    { label: 'Scheduled Appointments', value: counts.scheduledAppointments ?? 0, icon: CalendarClock, bg: '#f3e8ff', color: '#7e22ce', target: 'appointment' },
+    { label: 'Registered Donors', value: counts.totalDonors ?? 0, icon: HeartHandshake, bg: 'var(--crimson-soft)', color: 'var(--crimson)', target: 'donor' },
+    { label: 'Recipients', value: counts.totalRecipients ?? 0, icon: Users, bg: 'var(--cyan-soft)', color: 'var(--cyan)', target: 'recipient' },
+    { label: 'Available Units', value: counts.totalUnits ?? 0, icon: Droplets, bg: 'rgba(244, 63, 94, 0.2)', color: '#fb7185', target: 'blood_stock' },
+    { label: 'Blood Banks', value: counts.totalBanks ?? 0, icon: Building2, bg: 'var(--emerald-soft)', color: 'var(--emerald)', target: 'blood_bank' },
+    { label: 'Pending Requests', value: counts.pendingRequests ?? 0, icon: Activity, bg: 'var(--amber-soft)', color: 'var(--amber)', target: 'blood_request' },
+    { label: 'Scheduled Visits', value: counts.scheduledAppointments ?? 0, icon: CalendarClock, bg: 'var(--violet-soft)', color: 'var(--violet)', target: 'appointment' },
   ];
+
+  let cumulativeOffset = 0;
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
 
   return (
     <>
+      {/* Bio-Telemetry Hero Banner */}
+      <section className="hero-banner" aria-label="Blood Bank Command Overview">
+        <div>
+          <div className="hero-eyebrow">
+            <span className="pulse-dot" aria-hidden="true" />
+            <span>HemoPulse Live Bio-Telemetry</span>
+          </div>
+          <h3>Real-Time Blood Inventory &amp; Donor Network</h3>
+          <p>
+            Unified monitoring across {counts.totalBanks ?? 0} blood banks, {counts.totalHospitals ?? 0} partner
+            hospitals, and {counts.totalUnits ?? 0} active units. Inspect compatibility, lab screenings, and urgent
+            requests from one command view.
+          </p>
+          <div className="hero-actions">
+            <button type="button" className="btn btn-primary" onClick={() => onNavigate('donor')}>
+              <HeartHandshake size={16} aria-hidden="true" /> Manage Donors
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => onNavigate('blood_request')}>
+              <Activity size={16} aria-hidden="true" /> Blood Requests
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={loadDashboard}>
+              <RefreshCw size={16} aria-hidden="true" /> Sync Data
+            </button>
+          </div>
+        </div>
+
+        <div className="ecg-card">
+          <div className="ecg-top">
+            <span>SYS // ARTERIAL TELEMETRY</span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              style={{ minHeight: '30px', padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
+              onClick={() => setPulseAnimated((v) => !v)}
+            >
+              {pulseAnimated ? <Pause size={12} aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
+              <span>{pulseAnimated ? 'Pause' : 'Resume'}</span>
+            </button>
+          </div>
+          <svg viewBox="0 0 360 64" className="ecg-svg" role="img" aria-label="Electrocardiogram telemetry waveform">
+            <path
+              className={`ecg-line ${pulseAnimated ? 'animated' : ''}`}
+              d="M0,34 L45,34 L56,34 L63,20 L71,48 L79,8 L88,56 L96,34 L138,34 L148,27 L157,34 L210,34 L220,20 L228,48 L236,8 L245,56 L253,34 L295,34 L305,27 L315,34 L360,34"
+            />
+          </svg>
+          <div className="ecg-top" style={{ color: 'var(--text-muted)' }}>
+            <span>SCREENED TESTS: {testRows.length}</span>
+            <span style={{ color: flaggedTests.length > 0 ? '#fca5a5' : 'var(--emerald)' }}>
+              FLAGGED: {flaggedTests.length}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* KPI Telemetry Grid */}
       <div className="kpi-grid">
         {kpis.map((item) => {
           const Icon = item.icon;
           return (
-            <button
-              key={item.label}
-              type="button"
-              className="kpi-card"
-              onClick={() => onNavigate(item.target)}
-              style={{ textAlign: 'start', cursor: 'pointer', width: '100%' }}
-            >
+            <button key={item.label} type="button" className="kpi-card" onClick={() => onNavigate(item.target)}>
               <div>
                 <div className="kpi-label">{item.label}</div>
                 <div className="kpi-value">{item.value}</div>
@@ -94,33 +219,223 @@ export default function DashboardView({ onNavigate }) {
         })}
       </div>
 
-      <section className="panel" aria-labelledby="blood-inventory-heading">
+      {/* Interactive Blood Vial Matrix + Compatibility Explorer */}
+      <section className="panel" aria-labelledby="blood-vials-heading">
         <div className="panel-header">
           <div>
-            <h3 id="blood-inventory-heading" className="panel-title">Blood Group Inventory</h3>
-            <p className="panel-subtitle">Live units aggregated from <code>blood_stock</code></p>
+            <h3 id="blood-vials-heading" className="panel-title">
+              Interactive Blood Vials &amp; ABO/Rh Compatibility Matrix
+            </h3>
+            <p className="panel-subtitle">
+              Click any blood group capsule to inspect compatibility rules and matching eligible donors
+            </p>
           </div>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={loadDashboard}>
-            <RefreshCw size={14} aria-hidden="true" /> Refresh
-          </button>
+          <span className="pill pill-blood">Selected: {selectedGroup}</span>
         </div>
-        <div className="blood-grid">
-          {(data?.stockByGroup || []).map((row) => (
-            <div key={row.blood_group} className="blood-tile">
-              <span className="blood-tile-group">{row.blood_group}</span>
-              <span className="blood-tile-units">{row.total_units} units</span>
-              <span className="blood-tile-meta">{row.batch_count} stock batch(es)</span>
+
+        <div className="vial-grid">
+          {BLOOD_GROUPS.map((bg) => {
+            const info = groupMap.get(bg);
+            const units = Number(info?.total_units || 0);
+            const fillPct = units === 0 ? 0 : Math.max(16, Math.round((units / maxGroupUnits) * 86));
+            const isSelected = selectedGroup === bg;
+
+            return (
+              <button
+                key={bg}
+                type="button"
+                className="blood-vial"
+                aria-pressed={isSelected}
+                onClick={() => setSelectedGroup(bg)}
+              >
+                <div className="vial-liquid" style={{ height: `${fillPct}%` }} aria-hidden="true" />
+                <div className="vial-content">
+                  <div className="vial-group">{bg}</div>
+                  <div className="vial-units">{units} units</div>
+                  <div className="vial-meta">{info?.batch_count || 0} batch(es)</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="compat-box">
+          <div>
+            <div className="compat-label">{selectedGroup} Can Receive From</div>
+            <div className="pill-row">
+              {COMPATIBILITY[selectedGroup].receive.map((bg) => (
+                <span key={bg} className="pill pill-green">{bg}</span>
+              ))}
             </div>
-          ))}
+          </div>
+          <div>
+            <div className="compat-label">{selectedGroup} Can Donate To</div>
+            <div className="pill-row">
+              {COMPATIBILITY[selectedGroup].donate.map((bg) => (
+                <span key={bg} className="pill pill-blue">{bg}</span>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="compat-label">Eligible Donors in Registry ({compatibleDonors.length})</div>
+            <div className="pill-row">
+              {compatibleDonors.slice(0, 5).map((d) => (
+                <span key={d.donor_id} className="pill pill-blood">
+                  {d.name} ({d.blood_group})
+                </span>
+              ))}
+              {compatibleDonors.length > 5 && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('donor')}>
+                  +{compatibleDonors.length - 5} more
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
+      {/* Component Breakdown Donut + Clinical Alert Radar + Bank Capacity */}
       <div className="two-col">
+        <section className="panel" aria-labelledby="component-donut-heading">
+          <div className="panel-header">
+            <div>
+              <h3 id="component-donut-heading" className="panel-title">Blood Component Mix</h3>
+              <p className="panel-subtitle">Distribution across Whole Blood, Plasma &amp; Platelets</p>
+            </div>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('blood_stock')}>
+              Stock Table
+            </button>
+          </div>
+          <div className="donut-wrap">
+            <svg width="144" height="144" viewBox="0 0 144 144" role="img" aria-label="Blood component distribution chart">
+              <circle cx="72" cy="72" r={radius} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="18" />
+              {componentBreakdown.items.map((item) => {
+                const segLen = (item.units / componentBreakdown.total) * circumference;
+                const dashArray = `${segLen} ${circumference - segLen}`;
+                const dashOffset = -cumulativeOffset;
+                cumulativeOffset += segLen;
+                return (
+                  <circle
+                    key={item.name}
+                    cx="72"
+                    cy="72"
+                    r={radius}
+                    fill="none"
+                    stroke={item.color}
+                    strokeWidth="18"
+                    strokeDasharray={dashArray}
+                    strokeDashoffset={dashOffset}
+                    transform="rotate(-90 72 72)"
+                  />
+                );
+              })}
+              <text x="72" y="68" textAnchor="middle" fill="#fff" fontSize="18" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                {counts.totalUnits ?? 0}
+              </text>
+              <text x="72" y="86" textAnchor="middle" fill="#94a3b8" fontSize="10" fontFamily="Inter, sans-serif">
+                TOTAL UNITS
+              </text>
+            </svg>
+
+            <div className="donut-legend">
+              {componentBreakdown.items.map((item) => (
+                <div key={item.name} className="legend-item">
+                  <span className="legend-left">
+                    <span className="legend-swatch" style={{ background: item.color }} aria-hidden="true" />
+                    <span>{item.name}</span>
+                  </span>
+                  <strong className="mono">{item.units} units</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="panel" aria-labelledby="alert-radar-heading">
+          <div className="panel-header">
+            <div>
+              <h3 id="alert-radar-heading" className="panel-title">Clinical Alert Radar</h3>
+              <p className="panel-subtitle">Flagged lab screenings &amp; high-priority requests</p>
+            </div>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('blood_test')}>
+              Lab Tests
+            </button>
+          </div>
+          <div className="radar-list">
+            {flaggedTests.map((t) => {
+              const reasons = [
+                t.HIV_result === 'Positive' && 'HIV+',
+                t.Hepatitis_result === 'Positive' && 'Hepatitis+',
+                t.malaria_result === 'Positive' && 'Malaria+',
+              ]
+                .filter(Boolean)
+                .join(', ');
+              return (
+                <div key={t.test_id} className="radar-item">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                    <ShieldAlert size={16} color="#fca5a5" aria-hidden="true" />
+                    <span>
+                      Test <strong className="mono">#{t.test_id}</strong> (Donor #{t.donor_id}, {t.blood_group})
+                    </span>
+                  </div>
+                  <span className="pill pill-red">{reasons}</span>
+                </div>
+              );
+            })}
+            {(data?.recentRequests || [])
+              .filter((r) => r.priority === 'High' && r.request_status === 'Pending')
+              .map((req) => (
+                <div key={`req-${req.request_id}`} className="radar-item">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                    <AlertTriangle size={16} color="#fbbf24" aria-hidden="true" />
+                    <span>
+                      Urgent Request <strong className="mono">#{req.request_id}</strong> — {req.recipient_name || 'Recipient'}
+                    </span>
+                  </div>
+                  <span className="pill pill-amber">{req.blood_group} High</span>
+                </div>
+              ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Bank Capacity + Recent Activity */}
+      <div className="two-col">
+        <section className="panel" aria-labelledby="bank-stock-heading">
+          <div className="panel-header">
+            <div>
+              <h3 id="bank-stock-heading" className="panel-title">Blood Bank Capacity Telemetry</h3>
+              <p className="panel-subtitle">Total available units per blood bank</p>
+            </div>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('blood_bank')}>
+              Manage Banks
+            </button>
+          </div>
+          <div className="bar-list">
+            {(data?.bankStocks || []).slice(0, 7).map((bank) => {
+              const pct = Math.round((Number(bank.total_units || 0) / maxBankUnits) * 100);
+              return (
+                <div key={bank.bank_id}>
+                  <div className="bar-row-top">
+                    <span>
+                      {bank.bank_name} <span style={{ color: 'var(--text-muted)' }}>({bank.city})</span>
+                    </span>
+                    <strong className="mono">{bank.total_units} units</strong>
+                  </div>
+                  <div className="bar-track">
+                    <div className="bar-fill" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
         <section className="panel" aria-labelledby="recent-requests-heading">
           <div className="panel-header">
             <div>
               <h3 id="recent-requests-heading" className="panel-title">Recent Blood Requests</h3>
-              <p className="panel-subtitle">Latest hospital & recipient requests</p>
+              <p className="panel-subtitle">Latest hospital &amp; recipient requests</p>
             </div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('blood_request')}>
               View All
@@ -140,7 +455,7 @@ export default function DashboardView({ onNavigate }) {
               <tbody>
                 {(data?.recentRequests || []).map((req) => (
                   <tr key={req.request_id}>
-                    <td>#{req.request_id}</td>
+                    <td className="mono">#{req.request_id}</td>
                     <td>{req.recipient_name || '—'}</td>
                     <td><span className="pill pill-blood">{req.blood_group}</span></td>
                     <td>
@@ -157,34 +472,6 @@ export default function DashboardView({ onNavigate }) {
                 ))}
               </tbody>
             </table>
-          </div>
-        </section>
-
-        <section className="panel" aria-labelledby="bank-stock-heading">
-          <div className="panel-header">
-            <div>
-              <h3 id="bank-stock-heading" className="panel-title">Stock by Blood Bank</h3>
-              <p className="panel-subtitle">Total available units per blood bank</p>
-            </div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('blood_bank')}>
-              Manage Banks
-            </button>
-          </div>
-          <div className="bar-list">
-            {(data?.bankStocks || []).slice(0, 7).map((bank) => {
-              const pct = Math.round((Number(bank.total_units || 0) / maxBankUnits) * 100);
-              return (
-                <div key={bank.bank_id}>
-                  <div className="bar-row-top">
-                    <span>{bank.bank_name} ({bank.city})</span>
-                    <strong>{bank.total_units} units</strong>
-                  </div>
-                  <div className="bar-track">
-                    <div className="bar-fill" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </section>
       </div>
@@ -216,8 +503,8 @@ export default function DashboardView({ onNavigate }) {
                   <tr key={don.donation_id}>
                     <td>{don.donor_name || `Donor #${don.donation_id}`}</td>
                     <td><span className="pill pill-blood">{don.blood_group}</span></td>
-                    <td>{don.quantity} ml</td>
-                    <td>{don.donation_date}</td>
+                    <td className="mono">{don.quantity} ml</td>
+                    <td className="mono">{don.donation_date}</td>
                     <td>
                       <span className={`pill ${don.donation_status === 'done' ? 'pill-green' : 'pill-amber'}`}>
                         {don.donation_status}
@@ -234,9 +521,7 @@ export default function DashboardView({ onNavigate }) {
           <div className="panel-header">
             <div>
               <h3 id="appointments-heading" className="panel-title">Appointments Schedule</h3>
-              <p className="panel-subtitle">
-                Flagged lab tests: <strong>{counts.flaggedTests ?? 0}</strong>
-              </p>
+              <p className="panel-subtitle">Upcoming donor visits &amp; health checkups</p>
             </div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('appointment')}>
               Manage
@@ -248,7 +533,7 @@ export default function DashboardView({ onNavigate }) {
                 <tr>
                   <th scope="col">Donor</th>
                   <th scope="col">Purpose</th>
-                  <th scope="col">Date & Time</th>
+                  <th scope="col">Date &amp; Time</th>
                   <th scope="col">Status</th>
                 </tr>
               </thead>
@@ -257,7 +542,7 @@ export default function DashboardView({ onNavigate }) {
                   <tr key={apt.appointment_id}>
                     <td>{apt.donor_name || '—'}</td>
                     <td>{apt.purpose}</td>
-                    <td>{apt.appointment_date} {apt.appointment_time}</td>
+                    <td className="mono">{apt.appointment_date} {apt.appointment_time}</td>
                     <td>
                       <span
                         className={`pill ${

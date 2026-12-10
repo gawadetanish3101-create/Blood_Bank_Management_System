@@ -1948,3 +1948,21 @@ dialog.app-dialog::backdrop {
     display: none;
   }
 }
+
+/* Nested Dashboard Sub-Items */
+.nav-sublist {
+  list-style: none;
+  margin: 0.25rem 0 0.35rem 0.95rem;
+  padding: 0 0 0 0.65rem;
+  border-inline-start: 1px solid rgba(244, 63, 94, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.nav-subbtn {
+  min-height: 36px;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.83rem;
+  color: #94a3b8;
+}

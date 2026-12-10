@@ -151,6 +151,11 @@ export default function LoginView({ onLogin, effectsActive = true }) {
 
   return (
     <main className="login-shell">
+      <div className="login-bg-stage" aria-hidden="true">
+        <img className="login-bg-photo" src="/lab-bg.jpg" alt="" />
+        <div className="login-bg-scrim" />
+        <div className="login-bg-grid" />
+      </div>
       <div className="login-grid">
         {/* Left Bio-Telemetry Showcase */}
         <section className="login-showcase" aria-label="LifeLine Hub Overview">

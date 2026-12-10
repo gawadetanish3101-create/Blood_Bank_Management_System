@@ -20,6 +20,7 @@ import {
   PanelLeftOpen,
   ShieldAlert,
   Stethoscope,
+  UserCheck,
   UserCog,
   Users,
   X,
@@ -343,6 +344,11 @@ export default function App() {
                 <span>MySQL Live ({health.database || 'Blood_Bank_Management_System'})</span>
               </div>
             )}
+            <div className="user-badge" title={`Signed in as ${user.email}`}>
+              <UserCheck size={14} aria-hidden="true" />
+              <span>{user.name || user.email?.split('@')[0] || 'User'}</span>
+              <span className="user-role-tag">{user.role}</span>
+            </div>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -350,7 +356,7 @@ export default function App() {
               title={`Signed in as ${user.email}`}
             >
               <LogOut size={14} aria-hidden="true" />
-              <span>Logout ({user.role})</span>
+              <span>Logout</span>
             </button>
           </div>
         </header>

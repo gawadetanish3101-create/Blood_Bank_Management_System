@@ -308,6 +308,36 @@ textarea {
   border-color: rgba(56, 189, 248, 0.28);
 }
 
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.user-badge svg {
+  color: var(--cyan);
+  flex-shrink: 0;
+}
+
+.user-role-tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--cyan-soft);
+  color: var(--cyan);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
 .pulse-dot {
   width: 8px;
   height: 8px;

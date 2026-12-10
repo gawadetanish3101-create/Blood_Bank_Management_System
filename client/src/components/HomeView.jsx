@@ -62,6 +62,7 @@ export default function HomeView({ onNavigate, effectsActive = true }) {
       icon: HeartHandshake,
       color: 'var(--crimson)',
       bg: 'var(--crimson-soft)',
+      pillClass: 'pill-blood',
     },
     {
       title: 'Live Blood Stock & Banks',
@@ -71,6 +72,7 @@ export default function HomeView({ onNavigate, effectsActive = true }) {
       icon: Droplets,
       color: '#fb7185',
       bg: 'rgba(244, 63, 94, 0.18)',
+      pillClass: 'pill-blood',
     },
     {
       title: 'Emergency Requests & Ledger',
@@ -80,6 +82,7 @@ export default function HomeView({ onNavigate, effectsActive = true }) {
       icon: Zap,
       color: 'var(--amber)',
       bg: 'var(--amber-soft)',
+      pillClass: 'pill-amber',
     },
     {
       title: 'Lab Safety Screening',
@@ -89,6 +92,7 @@ export default function HomeView({ onNavigate, effectsActive = true }) {
       icon: FlaskConical,
       color: 'var(--emerald)',
       bg: 'var(--emerald-soft)',
+      pillClass: 'pill-green',
     },
     {
       title: 'Hospitals & Recipients',
@@ -98,6 +102,7 @@ export default function HomeView({ onNavigate, effectsActive = true }) {
       icon: Hospital,
       color: 'var(--cyan)',
       bg: 'var(--cyan-soft)',
+      pillClass: 'pill-blue',
     },
     {
       title: 'Doctors & Clinical Staff',
@@ -107,6 +112,7 @@ export default function HomeView({ onNavigate, effectsActive = true }) {
       icon: Stethoscope,
       color: 'var(--violet)',
       bg: 'var(--violet-soft)',
+      pillClass: 'pill-violet',
     },
   ];
 
@@ -164,7 +170,7 @@ export default function HomeView({ onNavigate, effectsActive = true }) {
               ))}
             </div>
             <div className="scan-readout">
-              <strong className="mono" style={{ color: '#fda4af' }}>[{activeBlood}]</strong>{' '}
+              <strong className="mono scan-badge-tag">[{activeBlood}]</strong>{' '}
               <span>{QUICK_COMPAT[activeBlood]}</span>
             </div>
           </div>
@@ -261,7 +267,7 @@ export default function HomeView({ onNavigate, effectsActive = true }) {
                 </div>
                 <div className="pill-row">
                   {mod.tables.map((t) => (
-                    <span key={t} className="pill pill-blue">{t}</span>
+                    <span key={t} className={`pill ${mod.pillClass}`}>{t}</span>
                   ))}
                 </div>
               </button>

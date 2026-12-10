@@ -334,13 +334,11 @@ textarea {
 }
 
 .page-body {
-  padding: 1.5rem;
+  padding: 1.5rem clamp(1rem, 2vw, 2rem);
   display: flex;
   flex-direction: column;
   gap: 1.35rem;
-  max-width: 1540px;
   width: 100%;
-  margin-inline: auto;
 }
 
 /* Hero Bio-Telemetry Banner */

@@ -12,6 +12,7 @@ import {
   Home,
   Hospital,
   LayoutDashboard,
+  LogOut,
   Menu,
   Pause,
   Play,
@@ -25,6 +26,7 @@ import BioCanvas from './components/BioCanvas';
 import DashboardView from './components/DashboardView';
 import DataTableView from './components/DataTableView';
 import HomeView from './components/HomeView';
+import LoginView from './components/LoginView';
 
 const NAV_GROUPS = [
   {
@@ -78,7 +80,19 @@ const TABLE_IDS = [
   'staff',
 ];
 
+const AUTH_STORAGE_KEY = 'lifeline_auth_session';
+
+function loadSavedUser() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
+  const [user, setUser] = useState(loadSavedUser);
   const [activeTab, setActiveTab] = useState('home');
   const [meta, setMeta] = useState({});
   const [tableCounts, setTableCounts] = useState({});
@@ -138,11 +152,40 @@ export default function App() {
     setSidebarOpen(false);
   }
 
+  function handleLogin(session) {
+    setUser(session);
+    setActiveTab('home');
+    try {
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+    } catch {
+      // ignore storage errors
+    }
+    showToast(`Signed in as ${session.role} (${session.email}).`);
+  }
+
+  function handleLogout() {
+    setUser(null);
+    try {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   function handleResetDemo() {
     api.resetDemoData();
     setRefreshKey((k) => k + 1);
     refreshCounts();
     showToast('Restored initial SQL sample records.');
+  }
+
+  if (!user) {
+    return (
+      <>
+        <BioCanvas active={effectsActive} />
+        <LoginView onLogin={handleLogin} effectsActive={effectsActive} />
+      </>
+    );
   }
 
   return (
@@ -238,6 +281,15 @@ export default function App() {
                   <RotateCcw size={14} aria-hidden="true" /> Reset Demo Data
                 </button>
               )}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleLogout}
+                title={`Signed in as ${user.email}`}
+              >
+                <LogOut size={14} aria-hidden="true" />
+                <span>Logout ({user.role})</span>
+              </button>
             </div>
           )}
         </header>

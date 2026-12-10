@@ -13,13 +13,16 @@ import {
   Hospital,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Menu,
   Pause,
   Play,
   RotateCcw,
+  ShieldAlert,
   Stethoscope,
   UserCog,
   Users,
+  Zap,
 } from 'lucide-react';
 import { api } from './api';
 import BioCanvas from './components/BioCanvas';
@@ -34,6 +37,15 @@ const NAV_GROUPS = [
     items: [
       { id: 'home', label: 'Home', icon: Home },
       { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    ],
+  },
+  {
+    title: 'Telemetry & Tools',
+    items: [
+      { id: 'vials', label: 'Blood Vials & Match', icon: Droplets },
+      { id: 'dispatch', label: 'Emergency Dispatch', icon: Zap },
+      { id: 'network', label: 'City Network', icon: MapPin },
+      { id: 'alerts', label: 'Lab Alerts & Mix', icon: ShieldAlert },
     ],
   },
   {
@@ -140,12 +152,18 @@ export default function App() {
     return unsubscribe;
   }, []);
 
+  const DASHBOARD_TITLES = {
+    dashboard: 'LifeLine Hub Command Center',
+    vials: 'Blood Vials & Compatibility Matrix',
+    dispatch: 'Emergency Blood Dispatch Simulator',
+    network: 'Regional City Network & Bank Capacity',
+    alerts: 'Lab Alerts, Component Mix & Schedule',
+  };
+
   const currentTitle =
     activeTab === 'home'
       ? 'LifeLine Hub // Blood Bank Network'
-      : activeTab === 'dashboard'
-      ? 'LifeLine Hub Command Center'
-      : meta[activeTab]?.label || activeTab;
+      : DASHBOARD_TITLES[activeTab] || meta[activeTab]?.label || activeTab;
 
   function navigateTo(tab) {
     setActiveTab(tab);
@@ -297,9 +315,10 @@ export default function App() {
         <main className="page-body">
           {activeTab === 'home' ? (
             <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} effectsActive={effectsActive} />
-          ) : activeTab === 'dashboard' ? (
+          ) : ['dashboard', 'vials', 'dispatch', 'network', 'alerts'].includes(activeTab) ? (
             <DashboardView
-              key={`dash-${refreshKey}`}
+              key={`${activeTab}-${refreshKey}`}
+              section={activeTab}
               onNavigate={navigateTo}
               onToast={showToast}
               onDataChange={refreshCounts}

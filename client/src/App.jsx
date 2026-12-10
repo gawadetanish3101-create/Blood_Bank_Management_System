@@ -300,46 +300,42 @@ export default function App() {
             <h2>{currentTitle}</h2>
           </div>
 
-          {health.checked && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => setEffectsActive((v) => !v)}
-                title="Pause or resume background animations"
-              >
-                {effectsActive ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-                <span>{effectsActive ? 'Pause FX' : 'Resume FX'}</span>
-              </button>
-              <div className={`db-badge ${health.mode === 'live' ? 'ok' : 'preview'}`}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setEffectsActive((v) => !v)}
+              title="Pause or resume background animations"
+            >
+              {effectsActive ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+              <span>{effectsActive ? 'Pause FX' : 'Resume FX'}</span>
+            </button>
+            {health.checked && health.mode === 'live' && (
+              <div className="db-badge ok">
                 <span className="pulse-dot" aria-hidden="true" />
-                <span>
-                  {health.mode === 'live'
-                    ? `MySQL Live (${health.database || 'Blood_Bank_Management_System'})`
-                    : 'Preview Mode (SQL Sample Data)'}
-                </span>
+                <span>MySQL Live ({health.database || 'Blood_Bank_Management_System'})</span>
               </div>
-              {health.mode === 'demo' && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={handleResetDemo}
-                  title="Restore initial SQL sample records"
-                >
-                  <RotateCcw size={14} aria-hidden="true" /> Reset Demo Data
-                </button>
-              )}
+            )}
+            {health.checked && health.mode === 'demo' && (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={handleLogout}
-                title={`Signed in as ${user.email}`}
+                onClick={handleResetDemo}
+                title="Restore initial SQL sample records"
               >
-                <LogOut size={14} aria-hidden="true" />
-                <span>Logout ({user.role})</span>
+                <RotateCcw size={14} aria-hidden="true" /> Reset Demo Data
               </button>
-            </div>
-          )}
+            )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleLogout}
+              title={`Signed in as ${user.email}`}
+            >
+              <LogOut size={14} aria-hidden="true" />
+              <span>Logout ({user.role})</span>
+            </button>
+          </div>
         </header>
 
         <main className="page-body">

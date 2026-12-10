@@ -1604,9 +1604,10 @@ dialog.app-dialog::backdrop {
 
 /* Full-Viewport Home Hero Stage */
 .landing-hero.full-stage {
-  min-height: clamp(540px, 78dvh, 760px);
+  min-height: clamp(560px, 80dvh, 780px);
   padding-bottom: 4.5rem;
   align-content: center;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 1fr);
 }
 
 .hero-content-col {
@@ -1687,55 +1688,74 @@ dialog.app-dialog::backdrop {
 
 /* Larger Shockwave Bio-Orb */
 .bio-orb-stage.large {
-  width: 380px;
-  height: 380px;
+  width: 400px;
+  height: 400px;
 }
 
-.app-shell:not(.sidebar-open) .bio-orb-stage.large {
-  width: 430px;
-  height: 430px;
+.landing-hero.full-stage .bio-orb-stage.large {
+  width: 440px;
+  height: 440px;
+}
+
+.app-shell:not(.sidebar-open) .landing-hero.full-stage .bio-orb-stage.large {
+  width: 500px;
+  height: 500px;
 }
 
 .bio-orb-stage.large .bio-ring-2 {
-  inset: 46px;
+  inset: 54px;
 }
 
 .bio-orb-stage.large .bio-ring-3 {
-  inset: 92px;
+  inset: 108px;
 }
 
 .bio-orb-stage.large .orbit-chip {
-  font-size: 0.8rem;
-  padding: 0.28rem 0.72rem;
+  font-size: 0.86rem;
+  padding: 0.34rem 0.85rem;
 }
 
 .bio-orb-stage.large .orbit-chip.left {
-  left: -26px;
+  left: -16px;
 }
 
 .bio-orb-stage.large .orbit-chip.right {
-  right: -26px;
+  right: -16px;
 }
 
 .bio-core.large-core {
-  width: 132px;
-  height: 132px;
+  width: 152px;
+  height: 152px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.15rem;
+  gap: 0.2rem;
+}
+
+.landing-hero.full-stage .bio-core.large-core {
+  width: 172px;
+  height: 172px;
+}
+
+.landing-hero.full-stage .bio-core.large-core svg {
+  width: 42px;
+  height: 42px;
 }
 
 .core-tag {
   font-family: var(--font-mono);
-  font-size: 0.92rem;
+  font-size: 1.05rem;
   font-weight: 700;
+}
+
+.landing-hero.full-stage .core-tag {
+  font-size: 1.2rem;
 }
 
 .shockwave-ring {
   position: absolute;
-  inset: 132px;
+  inset: 154px;
   border-radius: 50%;
   border: 2px solid rgba(225, 29, 72, 0.45);
   opacity: 0;
@@ -1743,27 +1763,33 @@ dialog.app-dialog::backdrop {
 }
 
 @media (max-width: 920px) {
+  .landing-hero.full-stage {
+    grid-template-columns: 1fr;
+  }
+
   .bio-orb-stage.large,
-  .app-shell:not(.sidebar-open) .bio-orb-stage.large {
-    width: 290px;
-    height: 290px;
+  .landing-hero.full-stage .bio-orb-stage.large,
+  .app-shell:not(.sidebar-open) .landing-hero.full-stage .bio-orb-stage.large {
+    width: 310px;
+    height: 310px;
   }
 
   .bio-orb-stage.large .bio-ring-2 {
-    inset: 32px;
+    inset: 36px;
   }
 
   .bio-orb-stage.large .bio-ring-3 {
-    inset: 64px;
+    inset: 72px;
   }
 
-  .bio-core.large-core {
-    width: 102px;
-    height: 102px;
+  .bio-core.large-core,
+  .landing-hero.full-stage .bio-core.large-core {
+    width: 112px;
+    height: 112px;
   }
 
   .shockwave-ring {
-    inset: 96px;
+    inset: 102px;
   }
 }
 

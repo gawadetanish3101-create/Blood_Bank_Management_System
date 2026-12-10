@@ -42,7 +42,7 @@ function savePortalUsers(users) {
   }
 }
 
-export default function LoginView({ onLogin, effectsActive }) {
+export default function LoginView({ onLogin, effectsActive = true }) {
   const [mode, setMode] = useState('signin'); // 'signin' | 'register'
   const [role, setRole] = useState('Admin');
   const [fullName, setFullName] = useState('');

@@ -45,11 +45,8 @@ body {
   min-height: 100dvh;
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 68% 46% at 10% 0%, rgba(56, 189, 248, 0.08), transparent 65%),
-    radial-gradient(ellipse 52% 45% at 94% 8%, rgba(99, 102, 241, 0.08), transparent 60%),
-    radial-gradient(ellipse 45% 40% at 50% 100%, rgba(225, 29, 72, 0.05), transparent 65%),
-    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+    radial-gradient(ellipse 75% 45% at 15% 0%, rgba(56, 189, 248, 0.06), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 85% 0%, rgba(99, 102, 241, 0.06), transparent 60%);
   background-attachment: fixed;
 }
 
@@ -1597,15 +1594,7 @@ dialog.app-dialog::backdrop {
   }
 }
 
-/* Full-Page Animated Bio-Cell Canvas */
-.bio-canvas {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.36;
-}
-
+/* App Shell Layering */
 .app-shell {
   position: relative;
   z-index: 1;

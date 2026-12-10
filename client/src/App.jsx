@@ -18,8 +18,6 @@ import {
   MapPin,
   PanelLeftClose,
   PanelLeftOpen,
-  Pause,
-  Play,
   ShieldAlert,
   Stethoscope,
   UserCog,
@@ -28,7 +26,6 @@ import {
   Zap,
 } from 'lucide-react';
 import { api } from './api';
-import BioCanvas from './components/BioCanvas';
 import DashboardView from './components/DashboardView';
 import DataTableView from './components/DataTableView';
 import HomeView from './components/HomeView';
@@ -114,7 +111,6 @@ export default function App() {
   const [dashboardMenuOpen, setDashboardMenuOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
-  const [effectsActive, setEffectsActive] = useState(true);
 
   function showToast(message, type = 'success') {
     setToast({ message, type, id: Date.now() });
@@ -216,18 +212,11 @@ export default function App() {
   }
 
   if (!user) {
-    return (
-      <>
-        <BioCanvas active={effectsActive} />
-        <LoginView onLogin={handleLogin} effectsActive={effectsActive} />
-      </>
-    );
+    return <LoginView onLogin={handleLogin} />;
   }
 
   return (
-    <>
-      <BioCanvas active={effectsActive} />
-      <div className={`app-shell ${sidebarOpen ? 'sidebar-open' : ''}`}>
+    <div className={`app-shell ${sidebarOpen ? 'sidebar-open' : ''}`}>
       {sidebarOpen && (
         <div
           className="sidebar-backdrop"
@@ -348,15 +337,6 @@ export default function App() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setEffectsActive((v) => !v)}
-              title="Pause or resume background animations"
-            >
-              {effectsActive ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-              <span>{effectsActive ? 'Pause FX' : 'Resume FX'}</span>
-            </button>
             {health.checked && health.mode === 'live' && (
               <div className="db-badge ok">
                 <span className="pulse-dot" aria-hidden="true" />
@@ -377,7 +357,7 @@ export default function App() {
 
         <main className="page-body">
           {activeTab === 'home' ? (
-            <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} effectsActive={effectsActive} />
+            <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} />
           ) : ['dashboard', 'vials', 'dispatch', 'network', 'alerts'].includes(activeTab) ? (
             <DashboardView
               key={`${activeTab}-${refreshKey}`}
@@ -416,6 +396,5 @@ export default function App() {
         </div>
       )}
       </div>
-    </>
   );
 }

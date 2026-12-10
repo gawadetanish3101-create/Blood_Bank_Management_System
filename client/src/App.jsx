@@ -16,10 +16,12 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   ShieldAlert,
   Stethoscope,
+  Sun,
   UserCog,
   Users,
   X,
@@ -91,6 +93,24 @@ const TABLE_IDS = [
 ];
 
 const AUTH_STORAGE_KEY = 'lifeline_auth_session';
+const THEME_STORAGE_KEY = 'color-scheme';
+
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'dark';
+}
+
+function applyThemeMeta(nextTheme) {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute('content', nextTheme);
+  }
+}
 
 function loadSavedUser() {
   try {
@@ -111,6 +131,32 @@ export default function App() {
   const [dashboardMenuOpen, setDashboardMenuOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
+  const [theme, setTheme] = useState(getInitialTheme);
+
+  useEffect(() => {
+    applyThemeMeta(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    function handleStorage(e) {
+      if (e.key === THEME_STORAGE_KEY && (e.newValue === 'light' || e.newValue === 'dark')) {
+        setTheme(e.newValue);
+      }
+    }
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    applyThemeMeta(next);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   function showToast(message, type = 'success') {
     setToast({ message, type, id: Date.now() });
@@ -212,7 +258,7 @@ export default function App() {
   }
 
   if (!user) {
-    return <LoginView onLogin={handleLogin} />;
+    return <LoginView onLogin={handleLogin} theme={theme} onToggleTheme={toggleTheme} />;
   }
 
   return (
@@ -343,6 +389,25 @@ export default function App() {
                 <span>MySQL Live ({health.database || 'Blood_Bank_Management_System'})</span>
               </div>
             )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm theme-toggle-btn"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to White Mode' : 'Switch to Dark Mode'}
+              title={theme === 'dark' ? 'Switch to White Mode' : 'Switch to Dark Mode'}
+            >
+              {theme === 'dark' ? (
+                <>
+                  <Sun size={14} aria-hidden="true" />
+                  <span>White Mode</span>
+                </>
+              ) : (
+                <>
+                  <Moon size={14} aria-hidden="true" />
+                  <span>Dark Mode</span>
+                </>
+              )}
+            </button>
             <button
               type="button"
               className="btn btn-secondary btn-sm"

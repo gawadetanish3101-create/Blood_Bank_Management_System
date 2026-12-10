@@ -375,7 +375,7 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
                 <CheckCircle2 size={16} color="#38bdf8" aria-hidden="true" />
                 <span>Allowed Donor Groups</span>
               </span>
-              <span className="mono" style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>
+              <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
                 {COMPATIBILITY[simGroup].receive.join(', ')}
               </span>
             </div>
@@ -597,7 +597,7 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
             </div>
             <div className="donut-wrap">
               <svg width="144" height="144" viewBox="0 0 144 144" role="img" aria-label="Blood component distribution chart">
-                <circle cx="72" cy="72" r={radius} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="18" />
+                <circle cx="72" cy="72" r={radius} fill="none" stroke="var(--ring-track)" strokeWidth="18" />
                 {componentBreakdown.items.map((item) => {
                   const segLen = (item.units / componentBreakdown.total) * circumference;
                   const dashArray = `${segLen} ${circumference - segLen}`;
@@ -618,10 +618,10 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
                     />
                   );
                 })}
-                <text x="72" y="68" textAnchor="middle" fill="#fff" fontSize="18" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                <text x="72" y="68" textAnchor="middle" fill="var(--text)" fontSize="18" fontWeight="700" fontFamily="JetBrains Mono, monospace">
                   {counts.totalUnits ?? 0}
                 </text>
-                <text x="72" y="86" textAnchor="middle" fill="#94a3b8" fontSize="10" fontFamily="Inter, sans-serif">
+                <text x="72" y="86" textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontFamily="Inter, sans-serif">
                   TOTAL UNITS
                 </text>
               </svg>

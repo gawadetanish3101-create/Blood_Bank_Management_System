@@ -8,7 +8,9 @@
   --border: rgba(255, 255, 255, 0.085);
   --border-strong: rgba(255, 255, 255, 0.17);
   --text: #f1f5f9;
+  --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
+  --ring-track: rgba(255, 255, 255, 0.07);
   --crimson: #e11d48;
   --crimson-deep: #9f1239;
   --crimson-glow: rgba(225, 29, 72, 0.16);
@@ -2042,4 +2044,269 @@ dialog.app-dialog::backdrop {
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px solid var(--border);
+}
+
+.login-shell {
+  position: relative;
+}
+
+.login-theme-bar {
+  position: fixed;
+  top: 1rem;
+  inset-inline-end: 1.25rem;
+  z-index: 30;
+}
+
+/* =========================================================
+   White / Clinical Light Mode (activated via color-scheme meta)
+   ========================================================= */
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+  --bg: #f1f5f9;
+  --bg-elevated: #ffffff;
+  --surface: rgba(255, 255, 255, 0.94);
+  --surface-solid: #ffffff;
+  --surface-subtle: rgba(15, 23, 42, 0.04);
+  --border: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --ring-track: rgba(15, 23, 42, 0.09);
+  --emerald: #047857;
+  --emerald-soft: rgba(5, 150, 105, 0.12);
+  --amber: #b45309;
+  --amber-soft: rgba(217, 119, 6, 0.14);
+  --cyan: #0369a1;
+  --cyan-soft: rgba(2, 132, 199, 0.12);
+  --violet: #6d28d9;
+  --violet-soft: rgba(109, 40, 217, 0.12);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 75% 45% at 15% 0%, rgba(2, 132, 199, 0.08), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 85% 0%, rgba(225, 29, 72, 0.05), transparent 60%);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .sidebar {
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.06);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .brand h1,
+:root:has(> head > meta[name='color-scheme'][content='light']) .panel-title,
+:root:has(> head > meta[name='color-scheme'][content='light']) .kpi-value,
+:root:has(> head > meta[name='color-scheme'][content='light']) .city-node-name,
+:root:has(> head > meta[name='color-scheme'][content='light']) .bento-card h4,
+:root:has(> head > meta[name='color-scheme'][content='light']) .hero-banner h3,
+:root:has(> head > meta[name='color-scheme'][content='light']) .vial-units {
+  color: #0f172a;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .nav-btn {
+  color: #334155;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .nav-btn:hover {
+  background: rgba(15, 23, 42, 0.05);
+  color: #0f172a;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .nav-btn[aria-current='page'] {
+  background: linear-gradient(90deg, rgba(225, 29, 72, 0.12), rgba(225, 29, 72, 0.03));
+  border-color: rgba(225, 29, 72, 0.42);
+  color: #9f1239;
+  box-shadow: inset 3px 0 0 var(--crimson);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .nav-count {
+  background: rgba(15, 23, 42, 0.07);
+  color: #475569;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .nav-subbtn {
+  color: #475569;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .topbar {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .menu-toggle {
+  background: #f8fafc;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .menu-toggle:hover,
+:root:has(> head > meta[name='color-scheme'][content='light']) .btn-secondary:hover {
+  background: #e2e8f0;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .btn-secondary {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .btn-danger {
+  background: rgba(220, 38, 38, 0.1);
+  border-color: rgba(220, 38, 38, 0.35);
+  color: #b91c1c;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .hero-banner,
+:root:has(> head > meta[name='color-scheme'][content='light']) .landing-hero {
+  background:
+    radial-gradient(circle at 82% 45%, rgba(2, 132, 199, 0.07), transparent 52%),
+    radial-gradient(circle at 15% 20%, rgba(225, 29, 72, 0.05), transparent 50%),
+    #ffffff;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.07);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .landing-title,
+:root:has(> head > meta[name='color-scheme'][content='light']) .login-heading {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #475569 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .landing-lead,
+:root:has(> head > meta[name='color-scheme'][content='light']) .login-sub,
+:root:has(> head > meta[name='color-scheme'][content='light']) .hero-banner p,
+:root:has(> head > meta[name='color-scheme'][content='light']) .remember-row,
+:root:has(> head > meta[name='color-scheme'][content='light']) .scan-readout,
+:root:has(> head > meta[name='color-scheme'][content='light']) .field label {
+  color: #334155;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .hero-eyebrow,
+:root:has(> head > meta[name='color-scheme'][content='light']) .hero-ticker,
+:root:has(> head > meta[name='color-scheme'][content='light']) .ecg-top {
+  color: #be123c;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .panel,
+:root:has(> head > meta[name='color-scheme'][content='light']) .hud-panel,
+:root:has(> head > meta[name='color-scheme'][content='light']) .kpi-card,
+:root:has(> head > meta[name='color-scheme'][content='light']) .bento-card,
+:root:has(> head > meta[name='color-scheme'][content='light']) .entity-card {
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .ecg-card,
+:root:has(> head > meta[name='color-scheme'][content='light']) .compat-box,
+:root:has(> head > meta[name='color-scheme'][content='light']) .dispatch-stage,
+:root:has(> head > meta[name='color-scheme'][content='light']) .city-node,
+:root:has(> head > meta[name='color-scheme'][content='light']) .schema-pipe,
+:root:has(> head > meta[name='color-scheme'][content='light']) .quick-blood-strip,
+:root:has(> head > meta[name='color-scheme'][content='light']) .demo-access-box,
+:root:has(> head > meta[name='color-scheme'][content='light']) .role-tabs,
+:root:has(> head > meta[name='color-scheme'][content='light']) .auth-mode-tabs,
+:root:has(> head > meta[name='color-scheme'][content='light']) .segmented {
+  background: #f8fafc;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .dispatch-match-row,
+:root:has(> head > meta[name='color-scheme'][content='light']) .bar-track,
+:root:has(> head > meta[name='color-scheme'][content='light']) .scan-pill {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .scan-pill.active {
+  background: var(--crimson);
+  border-color: var(--crimson);
+  color: #ffffff;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .blood-vial {
+  background: #ffffff;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .vial-liquid {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.18), rgba(225, 29, 72, 0.34));
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .vial-meta {
+  color: #475569;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .orbit-chip {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .orbit-chip.top,
+:root:has(> head > meta[name='color-scheme'][content='light']) .pill-blood,
+:root:has(> head > meta[name='color-scheme'][content='light']) .pill-red {
+  color: #be123c;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .constraints-bar {
+  background: rgba(2, 132, 199, 0.08);
+  color: #0369a1;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .table-wrapper,
+:root:has(> head > meta[name='color-scheme'][content='light']) .data-table {
+  background: #ffffff;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .data-table thead,
+:root:has(> head > meta[name='color-scheme'][content='light']) .data-table caption {
+  background: #f8fafc;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .data-table th {
+  color: #334155;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .sort-btn:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .search-input,
+:root:has(> head > meta[name='color-scheme'][content='light']) .field :is(input, select, textarea) {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .pwd-toggle:hover {
+  color: #0f172a;
+  background: rgba(15, 23, 42, 0.06);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) dialog.app-dialog {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) dialog.app-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .dialog-foot {
+  background: #f8fafc;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .hud-toast {
+  background: #ffffff;
+  color: #065f46;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .hud-toast.error {
+  color: #991b1b;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) .alert-error {
+  background: rgba(220, 38, 38, 0.1);
+  color: #991b1b;
 }

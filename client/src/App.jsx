@@ -18,7 +18,6 @@ import {
   PanelLeftOpen,
   Pause,
   Play,
-  RotateCcw,
   ShieldAlert,
   Stethoscope,
   UserCog,
@@ -195,13 +194,6 @@ export default function App() {
     }
   }
 
-  function handleResetDemo() {
-    api.resetDemoData();
-    setRefreshKey((k) => k + 1);
-    refreshCounts();
-    showToast('Restored initial SQL sample records.');
-  }
-
   if (!user) {
     return (
       <>
@@ -315,16 +307,6 @@ export default function App() {
                 <span className="pulse-dot" aria-hidden="true" />
                 <span>MySQL Live ({health.database || 'Blood_Bank_Management_System'})</span>
               </div>
-            )}
-            {health.checked && health.mode === 'demo' && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={handleResetDemo}
-                title="Restore initial SQL sample records"
-              >
-                <RotateCcw size={14} aria-hidden="true" /> Reset Demo Data
-              </button>
             )}
             <button
               type="button"

@@ -9,10 +9,10 @@
   --border-strong: rgba(255, 255, 255, 0.17);
   --text: #f1f5f9;
   --text-muted: #94a3b8;
-  --crimson: #f43f5e;
-  --crimson-deep: #be123c;
-  --crimson-glow: rgba(244, 63, 94, 0.36);
-  --crimson-soft: rgba(244, 63, 94, 0.15);
+  --crimson: #e11d48;
+  --crimson-deep: #9f1239;
+  --crimson-glow: rgba(225, 29, 72, 0.16);
+  --crimson-soft: rgba(225, 29, 72, 0.12);
   --emerald: #34d399;
   --emerald-soft: rgba(52, 211, 153, 0.15);
   --amber: #fbbf24;
@@ -45,10 +45,10 @@ body {
   min-height: 100dvh;
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 68% 46% at 10% 0%, rgba(244, 63, 94, 0.17), transparent 65%),
-    radial-gradient(ellipse 52% 45% at 94% 8%, rgba(56, 189, 248, 0.12), transparent 60%),
-    radial-gradient(ellipse 45% 40% at 50% 100%, rgba(167, 139, 250, 0.08), transparent 65%),
-    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    radial-gradient(ellipse 68% 46% at 10% 0%, rgba(56, 189, 248, 0.08), transparent 65%),
+    radial-gradient(ellipse 52% 45% at 94% 8%, rgba(99, 102, 241, 0.08), transparent 60%),
+    radial-gradient(ellipse 45% 40% at 50% 100%, rgba(225, 29, 72, 0.05), transparent 65%),
+    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
   background-attachment: fixed;
 }
@@ -347,9 +347,9 @@ textarea {
   overflow: hidden;
   border-radius: var(--radius);
   padding: 1.55rem;
-  background: linear-gradient(135deg, rgba(244, 63, 94, 0.2) 0%, rgba(14, 19, 34, 0.94) 48%, rgba(56, 189, 248, 0.14) 100%);
-  border: 1px solid rgba(244, 63, 94, 0.34);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: linear-gradient(135deg, rgba(17, 25, 44, 0.94) 0%, rgba(12, 17, 30, 0.96) 55%, rgba(56, 189, 248, 0.09) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(260px, 0.9fr);
   gap: 1.25rem;
@@ -441,11 +441,11 @@ textarea {
 
 .ecg-line {
   fill: none;
-  stroke: var(--crimson);
-  stroke-width: 2.6;
+  stroke: #fb7185;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.78));
+  filter: drop-shadow(0 0 4px rgba(225, 29, 72, 0.35));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1016,13 +1016,14 @@ textarea {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #f43f5e, #be123c);
+  background: linear-gradient(135deg, #e11d48, #be123c);
   color: #fff;
-  box-shadow: 0 4px 16px rgba(244, 63, 94, 0.32);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
 }
 
 .btn-primary:hover {
-  box-shadow: 0 6px 24px rgba(244, 63, 94, 0.52);
+  background: linear-gradient(135deg, #f43f5e, #be123c);
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.28);
 }
 
 .btn-secondary {
@@ -1374,11 +1375,11 @@ dialog.app-dialog::backdrop {
   border-radius: 20px;
   padding: clamp(1.5rem, 3.5vw, 2.75rem);
   background:
-    radial-gradient(circle at 82% 45%, rgba(244, 63, 94, 0.24), transparent 52%),
-    radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.14), transparent 50%),
+    radial-gradient(circle at 82% 45%, rgba(56, 189, 248, 0.1), transparent 52%),
+    radial-gradient(circle at 15% 20%, rgba(225, 29, 72, 0.08), transparent 50%),
     linear-gradient(145deg, rgba(13, 18, 32, 0.96), rgba(6, 9, 18, 0.98));
-  border: 1px solid rgba(244, 63, 94, 0.34);
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
   gap: 2rem;
@@ -1390,7 +1391,7 @@ dialog.app-dialog::backdrop {
   font-size: clamp(1.85rem, 3.6vw, 2.85rem);
   line-height: 1.08;
   font-weight: 700;
-  background: linear-gradient(135deg, #ffffff 0%, #fecdd3 55%, #fb7185 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 62%, #94a3b8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1459,7 +1460,7 @@ dialog.app-dialog::backdrop {
   height: 86px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fb7185, #be123c 70%, #881337 100%);
-  box-shadow: 0 0 42px rgba(244, 63, 94, 0.65), inset 0 2px 8px rgba(255, 255, 255, 0.4);
+  box-shadow: 0 0 22px rgba(225, 29, 72, 0.35), inset 0 2px 6px rgba(255, 255, 255, 0.3);
   display: grid;
   place-items: center;
   color: #fff;
@@ -1602,7 +1603,7 @@ dialog.app-dialog::backdrop {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.72;
+  opacity: 0.36;
 }
 
 .app-shell {
@@ -1638,7 +1639,7 @@ dialog.app-dialog::backdrop {
 }
 
 .btn-glow {
-  box-shadow: 0 0 28px rgba(244, 63, 94, 0.48), 0 4px 16px rgba(244, 63, 94, 0.35);
+  box-shadow: 0 4px 16px rgba(225, 29, 72, 0.25);
 }
 
 .quick-blood-strip {
@@ -1683,9 +1684,9 @@ dialog.app-dialog::backdrop {
 
 .scan-pill.active {
   background: var(--crimson);
-  border-color: #fda4af;
+  border-color: rgba(253, 164, 175, 0.6);
   color: #fff;
-  box-shadow: 0 0 18px rgba(244, 63, 94, 0.55);
+  box-shadow: 0 2px 10px rgba(225, 29, 72, 0.28);
 }
 
 .scan-readout {
@@ -1804,14 +1805,14 @@ dialog.app-dialog::backdrop {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: clamp(1rem, 3vw, 2.5rem);
+  padding: clamp(1.25rem, 3vw, 3rem);
 }
 
 .login-grid {
-  width: min(1080px, 100%);
+  width: min(1420px, 100%);
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.95fr);
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1.25fr) minmax(400px, 0.9fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
   align-items: center;
 }
 
@@ -1820,10 +1821,10 @@ dialog.app-dialog::backdrop {
 }
 
 .login-heading {
-  margin: 0.25rem 0 0.75rem;
-  font-size: clamp(1.65rem, 3vw, 2.4rem);
-  line-height: 1.12;
-  background: linear-gradient(135deg, #ffffff 0%, #fecdd3 58%, #fb7185 100%);
+  margin: 0.35rem 0 0.9rem;
+  font-size: clamp(2rem, 3.4vw, 3.1rem);
+  line-height: 1.1;
+  background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 64%, #94a3b8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1832,13 +1833,13 @@ dialog.app-dialog::backdrop {
 .login-sub {
   margin: 0;
   color: #cbd5e1;
-  font-size: 0.95rem;
-  max-width: 50ch;
+  font-size: 1.05rem;
+  max-width: 56ch;
 }
 
 .login-card {
-  padding: 1.65rem;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 2rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .login-card-head {
@@ -1886,7 +1887,7 @@ dialog.app-dialog::backdrop {
 .role-pill.active {
   background: var(--crimson);
   color: #fff;
-  box-shadow: 0 4px 14px rgba(244, 63, 94, 0.35);
+  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.24);
 }
 
 .password-wrap {

@@ -79,10 +79,10 @@ export default function BioCanvas({ active = true }) {
           const dy = c.y - o.y;
           const dist = Math.hypot(dx, dy);
           if (dist < 135) {
-            const alpha = (1 - dist / 135) * 0.22;
+            const alpha = (1 - dist / 135) * 0.14;
             ctx.strokeStyle = c.isCyan || o.isCyan
               ? `rgba(56, 189, 248, ${alpha})`
-              : `rgba(244, 63, 94, ${alpha})`;
+              : `rgba(148, 163, 184, ${alpha})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(c.x, c.y);
@@ -91,28 +91,28 @@ export default function BioCanvas({ active = true }) {
           }
         }
 
-        // Draw bioluminescent blood cell / telemetry node
-        const pulse = 1 + Math.sin(c.phase + time * 0.001) * 0.16;
+        // Draw subtle ambient telemetry node
+        const pulse = 1 + Math.sin(c.phase + time * 0.001) * 0.14;
         const radius = c.r * pulse;
-        const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, radius * 2.6);
+        const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, radius * 2.1);
         if (c.isCyan) {
-          grad.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
-          grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.24)');
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+          grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.14)');
           grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
         } else {
-          grad.addColorStop(0, 'rgba(251, 113, 133, 0.88)');
-          grad.addColorStop(0.45, 'rgba(244, 63, 94, 0.28)');
-          grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+          grad.addColorStop(0, 'rgba(225, 29, 72, 0.48)');
+          grad.addColorStop(0.45, 'rgba(225, 29, 72, 0.12)');
+          grad.addColorStop(1, 'rgba(225, 29, 72, 0)');
         }
 
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(c.x, c.y, radius * 2.6, 0, Math.PI * 2);
+        ctx.arc(c.x, c.y, radius * 2.1, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = c.isCyan ? 'rgba(186, 230, 253, 0.9)' : 'rgba(254, 205, 211, 0.9)';
+        ctx.fillStyle = c.isCyan ? 'rgba(186, 230, 253, 0.65)' : 'rgba(248, 180, 196, 0.55)';
         ctx.beginPath();
-        ctx.arc(c.x, c.y, Math.max(1.4, radius * 0.42), 0, Math.PI * 2);
+        ctx.arc(c.x, c.y, Math.max(1.2, radius * 0.36), 0, Math.PI * 2);
         ctx.fill();
       }
 

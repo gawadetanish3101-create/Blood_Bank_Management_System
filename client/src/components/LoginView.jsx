@@ -177,13 +177,13 @@ export default function LoginView({ onLogin, effectsActive }) {
             manage all 12 relational MySQL tables.
           </p>
 
-          <div className={`bio-orb-stage ${effectsActive ? 'animated' : ''}`} style={{ margin: '1.25rem auto 0.5rem' }} aria-hidden="true">
+          <div className={`bio-orb-stage large ${effectsActive ? 'animated' : ''}`} style={{ margin: '1.75rem auto 0.5rem' }} aria-hidden="true">
             <div className="shockwave-ring s1" />
             <div className="shockwave-ring s2" />
             <div className="bio-ring bio-ring-1" />
             <div className="bio-ring bio-ring-2" />
-            <div className="bio-core">
-              <ShieldCheck size={32} />
+            <div className="bio-core large-core">
+              <ShieldCheck size={38} />
             </div>
             <span className="orbit-chip top">12 TABLES</span>
             <span className="orbit-chip right">ABO/RH SYNC</span>

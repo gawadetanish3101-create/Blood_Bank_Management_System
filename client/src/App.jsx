@@ -97,7 +97,7 @@ const AUTH_STORAGE_KEY = 'lifeline_auth_session';
 
 function loadSavedUser() {
   try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY) || sessionStorage.getItem(AUTH_STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -185,13 +185,20 @@ export default function App() {
     }
   }
 
-  function handleLogin(session) {
+  function handleLogin(session, rememberMe = true) {
     setUser(session);
     setActiveTab('home');
     setSidebarOpen(false);
     setDashboardMenuOpen(false);
     try {
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+      const json = JSON.stringify(session);
+      if (rememberMe) {
+        localStorage.setItem(AUTH_STORAGE_KEY, json);
+        sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      } else {
+        sessionStorage.setItem(AUTH_STORAGE_KEY, json);
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+      }
     } catch {
       // ignore storage errors
     }
@@ -202,6 +209,7 @@ export default function App() {
     setUser(null);
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY);
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
       // ignore storage errors
     }

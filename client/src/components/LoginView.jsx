@@ -7,56 +7,146 @@ import {
   EyeOff,
   Lock,
   ShieldCheck,
-  Sparkles,
   UserCheck,
+  UserPlus,
 } from 'lucide-react';
 
-const ROLES = [
-  { id: 'Admin', email: 'admin@lifelinehub.com', label: 'Blood Bank Admin' },
-  { id: 'Doctor', email: 'rajesh.mehta@example.com', label: 'Medical Doctor' },
-  { id: 'Staff', email: 'sunita.pawar@example.com', label: 'Clinical Staff' },
+const USERS_STORAGE_KEY = 'lifeline_portal_users_v1';
+
+const DEFAULT_USERS = [
+  { name: 'Tanish Gawade', email: 'admin@lifelinehub.com', password: 'lifeline123', role: 'Admin' },
+  { name: 'Dr. Rajesh Mehta', email: 'rajesh.mehta@example.com', password: 'lifeline123', role: 'Doctor' },
+  { name: 'Sunita Pawar', email: 'sunita.pawar@example.com', password: 'lifeline123', role: 'Staff' },
 ];
 
+const ROLES = ['Admin', 'Doctor', 'Staff'];
+
+function loadPortalUsers() {
+  try {
+    const raw = localStorage.getItem(USERS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_USERS;
+}
+
+function savePortalUsers(users) {
+  try {
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export default function LoginView({ onLogin, effectsActive }) {
+  const [mode, setMode] = useState('signin'); // 'signin' | 'register'
   const [role, setRole] = useState('Admin');
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  function fillDemo(selectedRole = role) {
-    const match = ROLES.find((r) => r.id === selectedRole) || ROLES[0];
-    setRole(match.id);
-    setEmail(match.email);
-    setPassword('lifeline123');
+  function switchMode(nextMode) {
+    setMode(nextMode);
     setError('');
+  }
+
+  function handleQuickAccess() {
+    const users = loadPortalUsers();
+    const match = users.find((u) => u.role === role) || DEFAULT_USERS[0];
+    setSubmitting(true);
+    setTimeout(() => {
+      onLogin(
+        {
+          email: match.email,
+          role: match.role,
+          name: match.name,
+          loggedInAt: new Date().toISOString(),
+        },
+        rememberMe
+      );
+      setSubmitting(false);
+    }, 200);
   }
 
   function handleSubmit(e) {
     e.preventDefault();
     setError('');
 
-    const trimmedEmail = email.trim();
+    const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail || !password) {
       setError('Please enter both your email address and password.');
       return;
     }
-    if (password.length < 4) {
-      setError('Password must be at least 4 characters long.');
+
+    const users = loadPortalUsers();
+
+    if (mode === 'register') {
+      const trimmedName = fullName.trim();
+      if (!trimmedName) {
+        setError('Please enter your full name.');
+        return;
+      }
+      if (password.length < 6) {
+        setError('Password must be at least 6 characters long.');
+        return;
+      }
+      if (users.some((u) => u.email.toLowerCase() === trimmedEmail)) {
+        setError('An account with this email already exists. Please sign in.');
+        return;
+      }
+
+      const newUser = {
+        name: trimmedName,
+        email: trimmedEmail,
+        password,
+        role,
+      };
+      savePortalUsers([...users, newUser]);
+
+      setSubmitting(true);
+      setTimeout(() => {
+        onLogin(
+          {
+            email: newUser.email,
+            role: newUser.role,
+            name: newUser.name,
+            loggedInAt: new Date().toISOString(),
+          },
+          rememberMe
+        );
+        setSubmitting(false);
+      }, 220);
+      return;
+    }
+
+    // Real credential verification for Sign In
+    const account = users.find((u) => u.email.toLowerCase() === trimmedEmail);
+    if (!account || account.password !== password) {
+      setError('Invalid email or password. Check your credentials or create an account.');
       return;
     }
 
     setSubmitting(true);
     setTimeout(() => {
-      onLogin({
-        email: trimmedEmail,
-        role,
-        name: trimmedEmail.split('@')[0],
-        loggedInAt: new Date().toISOString(),
-      });
+      onLogin(
+        {
+          email: account.email,
+          role: account.role,
+          name: account.name,
+          loggedInAt: new Date().toISOString(),
+        },
+        rememberMe
+      );
       setSubmitting(false);
-    }, 250);
+    }, 220);
   }
 
   return (
@@ -102,33 +192,56 @@ export default function LoginView({ onLogin, effectsActive }) {
           </div>
         </section>
 
-        {/* Right Login Card */}
+        {/* Right Login / Register Card */}
         <section className="panel hud-panel login-card" aria-labelledby="login-title">
           <div className="login-card-head">
             <div className="login-lock-badge" aria-hidden="true">
               <Lock size={18} />
             </div>
             <div>
-              <h1 id="login-title" style={{ margin: 0, fontSize: '1.35rem' }}>Sign In</h1>
+              <h1 id="login-title" style={{ margin: 0, fontSize: '1.35rem' }}>
+                {mode === 'signin' ? 'Portal Sign In' : 'Create Portal Account'}
+              </h1>
               <p style={{ margin: '0.15rem 0 0', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                Select your role and enter your portal credentials
+                {mode === 'signin'
+                  ? 'Authenticate with your registered credentials'
+                  : 'Register a new Admin, Doctor, or Staff account'}
               </p>
             </div>
+          </div>
+
+          {/* Sign In / Create Account Switcher */}
+          <div className="auth-mode-tabs" role="tablist" aria-label="Authentication mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'signin'}
+              className={`role-pill ${mode === 'signin' ? 'active' : ''}`}
+              onClick={() => switchMode('signin')}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'register'}
+              className={`role-pill ${mode === 'register' ? 'active' : ''}`}
+              onClick={() => switchMode('register')}
+            >
+              Create Account
+            </button>
           </div>
 
           <div className="role-tabs" role="group" aria-label="Select portal role">
             {ROLES.map((r) => (
               <button
-                key={r.id}
+                key={r}
                 type="button"
-                className={`role-pill ${role === r.id ? 'active' : ''}`}
-                aria-pressed={role === r.id}
-                onClick={() => {
-                  setRole(r.id);
-                  if (email) setEmail(r.email);
-                }}
+                className={`role-pill ${role === r ? 'active' : ''}`}
+                aria-pressed={role === r}
+                onClick={() => setRole(r)}
               >
-                {r.id}
+                {r}
               </button>
             ))}
           </div>
@@ -141,6 +254,24 @@ export default function LoginView({ onLogin, effectsActive }) {
               </div>
             )}
 
+            {mode === 'register' && (
+              <div className="field">
+                <label htmlFor="login-name">
+                  Full Name <span aria-hidden="true" style={{ color: 'var(--crimson)' }}>*</span>
+                </label>
+                <input
+                  id="login-name"
+                  name="name"
+                  type="text"
+                  required
+                  autoComplete="name"
+                  placeholder="Dr. Aarav Kulkarni"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+              </div>
+            )}
+
             <div className="field">
               <label htmlFor="login-email">
                 Email Address <span aria-hidden="true" style={{ color: 'var(--crimson)' }}>*</span>
@@ -150,7 +281,7 @@ export default function LoginView({ onLogin, effectsActive }) {
                 name="email"
                 type="email"
                 required
-                autoComplete="username"
+                autoComplete={mode === 'register' ? 'email' : 'username'}
                 autocorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -170,9 +301,9 @@ export default function LoginView({ onLogin, effectsActive }) {
                   name="password"
                   type={showPassword ? 'text' : 'password'}
                   required
-                  minLength={4}
-                  autoComplete="current-password"
-                  placeholder="Enter password (min 4 chars)"
+                  minLength={mode === 'register' ? 6 : 4}
+                  autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                  placeholder={mode === 'register' ? 'At least 6 characters' : 'Enter your password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
@@ -188,32 +319,46 @@ export default function LoginView({ onLogin, effectsActive }) {
               </div>
             </div>
 
+            <div className="remember-row">
+              <input
+                id="remember-me"
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+              />
+              <label htmlFor="remember-me">Keep me signed in on this device</label>
+            </div>
+
             <button type="submit" className="btn btn-primary btn-glow" disabled={submitting} style={{ width: '100%' }}>
-              <UserCheck size={17} aria-hidden="true" />
-              <span>{submitting ? 'Authenticating...' : `Enter LifeLine Hub (${role})`}</span>
+              {mode === 'register' ? (
+                <UserPlus size={17} aria-hidden="true" />
+              ) : (
+                <UserCheck size={17} aria-hidden="true" />
+              )}
+              <span>
+                {submitting
+                  ? 'Verifying...'
+                  : mode === 'register'
+                  ? `Register & Enter (${role})`
+                  : `Sign In (${role})`}
+              </span>
               <ArrowRight size={16} aria-hidden="true" />
             </button>
           </form>
 
-          <div className="demo-access-box">
-            <div className="demo-access-top">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <Sparkles size={14} color="#38bdf8" aria-hidden="true" />
-                <strong>Instant Demo Access</strong>
-              </span>
+          {mode === 'signin' && (
+            <div className="portal-quick-footer">
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => fillDemo(role)}
+                className="btn btn-secondary"
+                style={{ width: '100%' }}
+                disabled={submitting}
+                onClick={handleQuickAccess}
               >
-                Fill Demo Credentials
+                Quick Portal Access ({role})
               </button>
             </div>
-            <div className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-              Email: <span style={{ color: '#e2e8f0' }}>{ROLES.find((r) => r.id === role)?.email}</span> • Password:{' '}
-              <span style={{ color: '#e2e8f0' }}>lifeline123</span>
-            </div>
-          </div>
+          )}
         </section>
       </div>
     </main>

@@ -1966,3 +1966,39 @@ dialog.app-dialog::backdrop {
   font-size: 0.83rem;
   color: #94a3b8;
 }
+
+.auth-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  background: rgba(5, 7, 14, 0.82);
+  border: 1px solid var(--border);
+}
+
+.remember-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.85rem;
+  color: #cbd5e1;
+}
+
+.remember-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--crimson);
+  cursor: pointer;
+}
+
+.remember-row label {
+  cursor: pointer;
+}
+
+.portal-quick-footer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}

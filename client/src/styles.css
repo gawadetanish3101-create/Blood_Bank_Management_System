@@ -1504,15 +1504,21 @@ dialog.app-dialog::backdrop {
 
 .orbit-chip {
   position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 148px;
+  height: 32px;
   font-family: var(--font-mono);
   font-size: 0.74rem;
   font-weight: 700;
-  padding: 0.22rem 0.55rem;
+  padding: 0.22rem 0.65rem;
   border-radius: 999px;
   background: rgba(11, 15, 27, 0.92);
   border: 1px solid rgba(244, 63, 94, 0.55);
   color: #fecdd3;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
   z-index: 3;
 }
 
@@ -1652,10 +1658,12 @@ dialog.app-dialog::backdrop {
 }
 
 .hero-ticker {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.35rem 0.8rem;
+  width: min(100%, 540px);
+  height: 34px;
+  padding: 0.35rem 0.85rem;
   border-radius: 999px;
   background: rgba(5, 7, 14, 0.78);
   border: 1px solid rgba(244, 63, 94, 0.4);
@@ -1664,6 +1672,14 @@ dialog.app-dialog::backdrop {
   letter-spacing: 0.08em;
   color: #fda4af;
   margin-bottom: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-ticker span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .btn-glow {
@@ -1672,12 +1688,15 @@ dialog.app-dialog::backdrop {
 
 .quick-blood-strip {
   margin-top: 1.5rem;
+  width: min(100%, 660px);
+  min-height: 184px;
   padding: 1.15rem 1.25rem;
   border-radius: var(--radius-sm);
   background: rgba(5, 7, 14, 0.74);
   border: 1px solid rgba(56, 189, 248, 0.25);
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 0.85rem;
 }
 
@@ -1685,6 +1704,7 @@ dialog.app-dialog::backdrop {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  height: 20px;
   font-family: var(--font-mono);
   font-size: 0.8rem;
   letter-spacing: 0.08em;
@@ -1695,21 +1715,27 @@ dialog.app-dialog::backdrop {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 0.5rem;
+  width: 100%;
 }
 
 @media (max-width: 640px) {
+  .quick-blood-strip {
+    min-height: 224px;
+  }
+
   .quick-blood-strip .pill-row {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 .scan-pill {
+  height: 44px;
   min-height: 44px;
   width: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.4rem 0.5rem;
+  padding: 0;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
   background: rgba(255, 255, 255, 0.04);
@@ -1734,13 +1760,31 @@ dialog.app-dialog::backdrop {
 }
 
 .scan-readout {
-  font-size: 0.95rem;
-  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 60px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  font-size: 0.92rem;
+  line-height: 1.4;
   color: #e2e8f0;
 }
 
 .scan-badge-tag {
+  width: 58px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: rgba(225, 29, 72, 0.14);
+  border: 1px solid rgba(244, 63, 94, 0.35);
   color: #fda4af;
+  font-size: 0.84rem;
 }
 
 /* Larger Shockwave Bio-Orb */

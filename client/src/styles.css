@@ -89,22 +89,34 @@ textarea {
 /* App Shell */
 .app-shell {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100dvh;
+}
+
+.app-shell.sidebar-open {
+  grid-template-columns: 280px minmax(0, 1fr);
 }
 
 .sidebar {
   background: rgba(8, 11, 20, 0.94);
   backdrop-filter: blur(22px);
   border-inline-end: 1px solid var(--border);
-  display: flex;
+  display: none;
   flex-direction: column;
   padding: 1.25rem 0.9rem;
   position: sticky;
   top: 0;
   height: 100dvh;
   overflow-y: auto;
-  z-index: 30;
+  z-index: 40;
+}
+
+.sidebar.open {
+  display: flex;
+}
+
+.sidebar-backdrop {
+  display: none;
 }
 
 .brand {
@@ -245,16 +257,26 @@ textarea {
 }
 
 .menu-toggle {
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.45rem;
   min-width: 44px;
-  min-height: 44px;
+  min-height: 40px;
+  padding: 0.35rem 0.8rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.menu-toggle:hover {
+  border-color: rgba(244, 63, 94, 0.55);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .topbar h2 {
@@ -1314,7 +1336,8 @@ dialog.app-dialog::backdrop {
 }
 
 @media (max-width: 920px) {
-  .app-shell {
+  .app-shell,
+  .app-shell.sidebar-open {
     grid-template-columns: 1fr;
   }
 
@@ -1323,6 +1346,7 @@ dialog.app-dialog::backdrop {
   }
 
   .sidebar {
+    display: flex;
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
@@ -1336,8 +1360,12 @@ dialog.app-dialog::backdrop {
     transform: translateX(0);
   }
 
-  .menu-toggle {
-    display: inline-flex;
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 6, 12, 0.65);
+    z-index: 35;
   }
 }
 

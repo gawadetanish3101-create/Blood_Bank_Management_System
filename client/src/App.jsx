@@ -14,7 +14,8 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
-  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pause,
   Play,
   RotateCcw,
@@ -22,6 +23,7 @@ import {
   Stethoscope,
   UserCog,
   Users,
+  X,
   Zap,
 } from 'lucide-react';
 import { api } from './api';
@@ -167,12 +169,15 @@ export default function App() {
 
   function navigateTo(tab) {
     setActiveTab(tab);
-    setSidebarOpen(false);
+    if (window.innerWidth <= 920) {
+      setSidebarOpen(false);
+    }
   }
 
   function handleLogin(session) {
     setUser(session);
     setActiveTab('home');
+    setSidebarOpen(false);
     try {
       localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
     } catch {
@@ -209,16 +214,35 @@ export default function App() {
   return (
     <>
       <BioCanvas active={effectsActive} />
-      <div className="app-shell">
+      <div className={`app-shell ${sidebarOpen ? 'sidebar-open' : ''}`}>
+      {sidebarOpen && (
+        <div
+          className="sidebar-backdrop"
+          aria-hidden="true"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Main navigation">
-        <div className="brand">
-          <div className="brand-icon" aria-hidden="true">
-            <Droplets size={22} />
+        <div className="brand" style={{ justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            <div className="brand-icon" aria-hidden="true">
+              <Droplets size={22} />
+            </div>
+            <div>
+              <h1>LifeLine Hub</h1>
+              <p>Blood Bank OS</p>
+            </div>
           </div>
-          <div>
-            <h1>LifeLine Hub</h1>
-            <p>Blood Bank OS</p>
-          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            style={{ minHeight: '34px', padding: '0.25rem 0.45rem' }}
+            aria-label="Close sidebar"
+            title="Close sidebar"
+            onClick={() => setSidebarOpen(false)}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
 
         <nav>
@@ -261,11 +285,17 @@ export default function App() {
             <button
               type="button"
               className="menu-toggle"
-              aria-label="Toggle navigation menu"
+              aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
               aria-expanded={sidebarOpen}
+              title={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
               onClick={() => setSidebarOpen((v) => !v)}
             >
-              <Menu size={20} aria-hidden="true" />
+              {sidebarOpen ? (
+                <PanelLeftClose size={19} aria-hidden="true" />
+              ) : (
+                <PanelLeftOpen size={19} aria-hidden="true" />
+              )}
+              <span>{sidebarOpen ? 'Close Menu' : 'Menu'}</span>
             </button>
             <h2>{currentTitle}</h2>
           </div>

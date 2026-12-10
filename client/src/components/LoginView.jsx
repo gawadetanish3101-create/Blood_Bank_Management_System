@@ -6,9 +6,7 @@ import {
   Eye,
   EyeOff,
   Lock,
-  Moon,
   ShieldCheck,
-  Sun,
   UserCheck,
   UserPlus,
 } from 'lucide-react';
@@ -44,7 +42,7 @@ function savePortalUsers(users) {
   }
 }
 
-export default function LoginView({ onLogin, effectsActive = true, theme = 'dark', onToggleTheme }) {
+export default function LoginView({ onLogin, effectsActive = true }) {
   const [mode, setMode] = useState('signin'); // 'signin' | 'register'
   const [role, setRole] = useState('Admin');
   const [fullName, setFullName] = useState('');
@@ -153,29 +151,6 @@ export default function LoginView({ onLogin, effectsActive = true, theme = 'dark
 
   return (
     <main className="login-shell">
-      {onToggleTheme && (
-        <div className="login-theme-bar">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm theme-toggle-btn"
-            onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to White Mode' : 'Switch to Dark Mode'}
-            title={theme === 'dark' ? 'Switch to White Mode' : 'Switch to Dark Mode'}
-          >
-            {theme === 'dark' ? (
-              <>
-                <Sun size={14} aria-hidden="true" />
-                <span>White Mode</span>
-              </>
-            ) : (
-              <>
-                <Moon size={14} aria-hidden="true" />
-                <span>Dark Mode</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
       <div className="login-grid">
         {/* Left Bio-Telemetry Showcase */}
         <section className="login-showcase" aria-label="LifeLine Hub Overview">

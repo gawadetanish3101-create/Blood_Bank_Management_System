@@ -372,7 +372,7 @@ export default function App() {
 
         <main className="page-body">
           {activeTab === 'home' ? (
-            <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} />
+            <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} onToast={showToast} />
           ) : ['dashboard', 'vials', 'dispatch', 'network', 'alerts'].includes(activeTab) ? (
             <DashboardView
               key={`${activeTab}-${refreshKey}`}

@@ -34,7 +34,7 @@ export default function SplashIntro({ onDone }) {
           <span className="splash-ring splash-ring-2" />
           <span className="splash-pulse-wave" />
           <div className="splash-logo-core">
-            <Droplets size={44} strokeWidth={2.1} />
+            <Droplets size={64} strokeWidth={2.1} />
           </div>
         </div>
 

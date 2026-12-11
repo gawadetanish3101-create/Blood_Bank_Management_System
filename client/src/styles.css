@@ -2250,8 +2250,8 @@ dialog.app-dialog::backdrop {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle 340px at 50% 44%, rgba(225, 29, 72, 0.2), transparent 72%),
-    radial-gradient(circle 480px at 50% 52%, rgba(56, 189, 248, 0.14), transparent 76%);
+    radial-gradient(circle 500px at 50% 42%, rgba(225, 29, 72, 0.24), transparent 72%),
+    radial-gradient(circle 740px at 50% 52%, rgba(56, 189, 248, 0.16), transparent 76%);
   pointer-events: none;
 }
 
@@ -2262,16 +2262,16 @@ dialog.app-dialog::backdrop {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 1.5rem;
+  padding: 2rem;
 }
 
 .splash-emblem {
   position: relative;
-  width: 176px;
-  height: 176px;
+  width: min(250px, 64vw);
+  height: min(250px, 64vw);
   display: grid;
   place-items: center;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.65rem;
 }
 
 .splash-ring {
@@ -2281,28 +2281,28 @@ dialog.app-dialog::backdrop {
 
 .splash-ring-1 {
   inset: 0;
-  border: 1px dashed rgba(56, 189, 248, 0.45);
+  border: 1.5px dashed rgba(56, 189, 248, 0.5);
 }
 
 .splash-ring-2 {
-  inset: 22px;
-  border: 1.5px solid rgba(244, 63, 94, 0.45);
+  inset: 32px;
+  border: 2px solid rgba(244, 63, 94, 0.5);
 }
 
 .splash-pulse-wave {
   position: absolute;
-  inset: 42px;
+  inset: 58px;
   border-radius: 50%;
-  border: 2px solid rgba(244, 63, 94, 0.55);
+  border: 2.5px solid rgba(244, 63, 94, 0.6);
   opacity: 0;
 }
 
 .splash-logo-core {
-  width: 94px;
-  height: 94px;
-  border-radius: 26px;
+  width: 132px;
+  height: 132px;
+  border-radius: 34px;
   background: linear-gradient(135deg, #fb7185 0%, #e11d48 52%, #9f1239 100%);
-  box-shadow: 0 0 38px rgba(225, 29, 72, 0.45), inset 0 2px 6px rgba(255, 255, 255, 0.32);
+  box-shadow: 0 0 54px rgba(225, 29, 72, 0.5), inset 0 2px 8px rgba(255, 255, 255, 0.35);
   display: grid;
   place-items: center;
   color: #ffffff;
@@ -2312,7 +2312,7 @@ dialog.app-dialog::backdrop {
 .splash-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2rem, 5vw, 3rem);
+  font-size: clamp(2.8rem, 6.5vw, 4.35rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 68%, #94a3b8 100%);
@@ -2322,18 +2322,18 @@ dialog.app-dialog::backdrop {
 }
 
 .splash-subtitle {
-  margin: 0.35rem 0 0;
+  margin: 0.45rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: clamp(0.88rem, 1.5vw, 1.08rem);
   font-weight: 700;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.28em;
   color: #fb7185;
 }
 
 .splash-ecg {
-  width: min(360px, 82vw);
-  height: 44px;
-  margin-top: 1.15rem;
+  width: min(520px, 88vw);
+  height: 62px;
+  margin-top: 1.45rem;
 }
 
 .splash-ecg-svg {
@@ -2345,26 +2345,26 @@ dialog.app-dialog::backdrop {
 .splash-ecg-path {
   fill: none;
   stroke: #38bdf8;
-  stroke-width: 2.2;
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.5));
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.55));
 }
 
 .splash-loader {
-  margin-top: 0.9rem;
-  width: min(300px, 78vw);
+  margin-top: 1.15rem;
+  width: min(420px, 84vw);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.7rem;
 }
 
 .splash-loader-track {
   width: 100%;
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
   overflow: hidden;
 }
 
@@ -2378,8 +2378,8 @@ dialog.app-dialog::backdrop {
 
 .splash-status {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
+  font-size: 0.82rem;
+  letter-spacing: 0.11em;
   color: #94a3b8;
 }
 

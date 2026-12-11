@@ -31,6 +31,7 @@ import DashboardView from './components/DashboardView';
 import DataTableView from './components/DataTableView';
 import HomeView from './components/HomeView';
 import LoginView from './components/LoginView';
+import SplashIntro from './components/SplashIntro';
 
 const DASHBOARD_SUB_ITEMS = [
   { id: 'vials', label: 'Blood Vials & Match', icon: Droplets },
@@ -112,6 +113,7 @@ export default function App() {
   const [dashboardMenuOpen, setDashboardMenuOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
+  const [showSplash, setShowSplash] = useState(true);
 
   function showToast(message, type = 'success') {
     setToast({ message, type, id: Date.now() });
@@ -213,11 +215,18 @@ export default function App() {
   }
 
   if (!user) {
-    return <LoginView onLogin={handleLogin} />;
+    return (
+      <>
+        {showSplash && <SplashIntro onDone={() => setShowSplash(false)} />}
+        <LoginView onLogin={handleLogin} />
+      </>
+    );
   }
 
   return (
-    <div className={`app-shell ${sidebarOpen ? 'sidebar-open' : ''}`}>
+    <>
+      {showSplash && <SplashIntro onDone={() => setShowSplash(false)} />}
+      <div className={`app-shell ${sidebarOpen ? 'sidebar-open' : ''}`}>
       {sidebarOpen && (
         <div
           className="sidebar-backdrop"
@@ -402,5 +411,6 @@ export default function App() {
         </div>
       )}
       </div>
+    </>
   );
 }

@@ -420,10 +420,10 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
           </div>
 
           <div className="vial-grid">
-            {BLOOD_GROUPS.map((bg) => {
+            {BLOOD_GROUPS.map((bg, idx) => {
               const info = groupMap.get(bg);
               const units = Number(info?.total_units || 0);
-              const fillPct = units === 0 ? 0 : Math.max(16, Math.round((units / maxGroupUnits) * 86));
+              const fillPct = units === 0 ? 0 : Math.max(18, Math.round((units / maxGroupUnits) * 84));
               const isSelected = selectedGroup === bg;
 
               return (
@@ -434,7 +434,28 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
                   aria-pressed={isSelected}
                   onClick={() => setSelectedGroup(bg)}
                 >
-                  <div className="vial-liquid" style={{ height: `${fillPct}%` }} aria-hidden="true" />
+                  <div
+                    className="vial-liquid"
+                    style={{ height: `${fillPct}%`, '--wave-delay': `${idx * -0.55}s` }}
+                    aria-hidden="true"
+                  >
+                    <svg className="vial-wave vial-wave-back" viewBox="0 0 240 20" preserveAspectRatio="none">
+                      <path d="M0,10 Q30,2 60,10 T120,10 Q150,2 180,10 T240,10 L240,20 L0,20 Z" />
+                    </svg>
+                    <svg className="vial-wave vial-wave-front" viewBox="0 0 240 20" preserveAspectRatio="none">
+                      <path
+                        className="wave-fill"
+                        d="M0,11 Q30,3 60,11 T120,11 Q150,3 180,11 T240,11 L240,20 L0,20 Z"
+                      />
+                      <path
+                        className="wave-crest"
+                        d="M0,11 Q30,3 60,11 T120,11 Q150,3 180,11 T240,11"
+                      />
+                    </svg>
+                    <span className="vial-bubble b1" />
+                    <span className="vial-bubble b2" />
+                    <span className="vial-bubble b3" />
+                  </div>
                   <div className="vial-content">
                     <div className="vial-group">{bg}</div>
                     <div className="vial-units">{units} units</div>

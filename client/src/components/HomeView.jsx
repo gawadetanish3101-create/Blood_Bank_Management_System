@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowRight,
+  ArrowUp,
   Building2,
+  CalendarClock,
   Check,
+  CheckCircle2,
+  ChevronDown,
   Copy,
   Database,
   Droplets,
@@ -14,6 +18,7 @@ import {
   Mail,
   MapPin,
   PhoneCall,
+  ShieldCheck,
   Sparkles,
   Stethoscope,
   Zap,
@@ -39,12 +44,14 @@ const QUICK_COMPAT = {
 };
 
 const REGIONAL_HUBS = [
-  'Mumbai Central Blood Hub • Parel Medical Corridor • 24/7 Dispatch',
-  'Pune Regional Blood Bank • Shivajinagar Health Zone • 24/7 Active',
-  'Thane Trauma Blood Center • Eastern Express Wing • 24/7 Ready',
-  'Nashik Blood Reserve • Panchavati Clinical Campus • 24/7 Open',
-  'Nagpur Medical Hub • Sitabuldi Hospital Grid • 24/7 Support',
+  { city: 'MUMBAI', name: 'Mumbai Central Blood Hub', area: 'Parel Medical Corridor', status: '24/7 Dispatch' },
+  { city: 'PUNE', name: 'Pune Regional Blood Bank', area: 'Shivajinagar Health Zone', status: '24/7 Active' },
+  { city: 'THANE', name: 'Thane Trauma Blood Center', area: 'Eastern Express Wing', status: '24/7 Ready' },
+  { city: 'NASHIK', name: 'Nashik Blood Reserve', area: 'Panchavati Clinical Campus', status: '24/7 Open' },
+  { city: 'NAGPUR', name: 'Nagpur Medical Hub', area: 'Sitabuldi Hospital Grid', status: '24/7 Support' },
 ];
+
+const BLOOD_ORDER = ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'];
 
 function useCountUp(target, duration = 650) {
   const [value, setValue] = useState(target ?? 0);
@@ -80,13 +87,84 @@ function useCountUp(target, duration = 650) {
 
 export default function HomeView({ onNavigate, onToast, effectsActive = true }) {
   const [counts, setCounts] = useState(null);
+  const [stockRows, setStockRows] = useState([]);
   const [tickerIdx, setTickerIdx] = useState(0);
   const [activeBlood, setActiveBlood] = useState('O-');
   const [copiedKey, setCopiedKey] = useState('');
+  const [bagShakePhase, setBagShakePhase] = useState(0);
+  const [heroTilt, setHeroTilt] = useState({ x: 0, y: 0, sx: 68, sy: 46 });
+  const [eligChecks, setEligChecks] = useState({
+    age: true,
+    weight: true,
+    gap: true,
+    healthy: true,
+  });
+
+  const eligList = [
+    { key: 'age', label: 'Age 18 – 65 Years' },
+    { key: 'weight', label: 'Body Weight >= 50 kg' },
+    { key: 'gap', label: '90+ Days Since Last Donation' },
+    { key: 'healthy', label: 'Healthy & Fever-Free Today' },
+  ];
+  const passedCount = Object.values(eligChecks).filter(Boolean).length;
+  const isEligible = passedCount === eligList.length;
+
+  function toggleElig(key) {
+    setEligChecks((prev) => ({ ...prev, [key]: !prev[key] }));
+  }
+
+  function triggerBagShake() {
+    setBagShakePhase((prev) => (prev === 1 ? 2 : 1));
+  }
+
+  function handleBagTap(e) {
+    if (e.target.closest('.bag-group-select-wrap')) return;
+    triggerBagShake();
+  }
 
   const animatedDonors = useCountUp(counts ? counts.totalDonors : null);
   const animatedUnits = useCountUp(counts ? counts.totalUnits : null);
   const animatedNetwork = useCountUp(counts ? counts.totalBanks + counts.totalHospitals : null);
+
+  function handleHeroMouseMove(e) {
+    if (!effectsActive) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    setHeroTilt({
+      x: Number(((px - 0.5) * 16).toFixed(2)),
+      y: Number(((0.5 - py) * 14).toFixed(2)),
+      sx: Math.round(px * 100),
+      sy: Math.round(py * 100),
+    });
+  }
+
+  function resetHeroTilt() {
+    setHeroTilt({ x: 0, y: 0, sx: 68, sy: 46 });
+  }
+
+  const activeReserve = useMemo(() => {
+    if (!stockRows.length) {
+      return {
+        units: counts?.totalUnits ?? 182,
+        fillPct: 74,
+        label: 'RESERVE',
+      };
+    }
+    const totalsByGroup = new Map();
+    for (const row of stockRows) {
+      const bg = row.blood_group;
+      totalsByGroup.set(bg, (totalsByGroup.get(bg) || 0) + Number(row.units_available || 0));
+    }
+    const units = totalsByGroup.get(activeBlood) ?? 0;
+    const maxUnits = Math.max(...totalsByGroup.values(), 1);
+    const fillPct = units === 0 ? 22 : Math.round(38 + (units / maxUnits) * 48);
+    return {
+      units,
+      fillPct,
+      label: `${activeBlood} STOCK`,
+    };
+  }, [stockRows, activeBlood, counts]);
 
   async function copyContact(key, text, label) {
     try {
@@ -103,6 +181,10 @@ export default function HomeView({ onNavigate, onToast, effectsActive = true }) 
     api
       .getDashboard()
       .then((res) => setCounts(res.counts))
+      .catch(() => {});
+    api
+      .getTableRows('blood_stock')
+      .then((rows) => setStockRows(rows || []))
       .catch(() => {});
   }, []);
 
@@ -179,7 +261,14 @@ export default function HomeView({ onNavigate, onToast, effectsActive = true }) 
 
   return (
     <>
-      <section className="landing-hero full-stage" aria-label="Welcome to LifeLine Hub">
+      <section
+        className="landing-hero full-stage"
+        aria-label="Welcome to LifeLine Hub"
+        style={{ '--spot-x': `${heroTilt.sx}%`, '--spot-y': `${heroTilt.sy}%` }}
+        onMouseMove={handleHeroMouseMove}
+        onMouseLeave={resetHeroTilt}
+      >
+        <div className="hero-cursor-spotlight" aria-hidden="true" />
         <div className="hero-content-col">
           <div className="hero-ticker">
             <span className="pulse-dot" aria-hidden="true" />
@@ -237,7 +326,11 @@ export default function HomeView({ onNavigate, onToast, effectsActive = true }) 
           </div>
         </div>
 
-        <div className={`bio-orb-stage large ${effectsActive ? 'animated' : ''}`} aria-hidden="true">
+        <div
+          className={`bio-orb-stage large tilt-stage ${effectsActive ? 'animated' : ''}`}
+          style={{ '--tilt-x': `${heroTilt.x}deg`, '--tilt-y': `${heroTilt.y}deg` }}
+          aria-hidden="true"
+        >
           <div className="shockwave-ring s1" />
           <div className="shockwave-ring s2" />
           <div className="bio-ring bio-ring-1" />
@@ -335,88 +428,337 @@ export default function HomeView({ onNavigate, onToast, effectsActive = true }) 
         </div>
       </section>
 
-      {/* Animated Emergency Contact & Regional Hub Command Bar */}
-      <footer className="contact-footer" aria-label="Emergency Contact and Blood Bank Address">
-        <div className="contact-beam" aria-hidden="true" />
-        <div className="contact-footer-head">
-          <div className="contact-brand-left">
-            <span className="contact-live-pill">
-              <span className="pulse-dot" aria-hidden="true" />
-              <span>LIVE 24/7 DISPATCH</span>
-            </span>
-            <span className="contact-heading-text">Emergency Helpline &amp; Command Center</span>
+      {/* Hanging Animated Medical Blood Bag + 10-Second Donor Eligibility Checker */}
+      <section className="panel bag-elig-panel" aria-labelledby="bag-elig-heading">
+        <div className="panel-header">
+          <div>
+            <h3 id="bag-elig-heading" className="panel-title">Live Blood Reserve &amp; Donor Readiness</h3>
+            <p className="panel-subtitle">
+              Real-time infusion bag monitor paired with an instant 4-point donor eligibility check
+            </p>
           </div>
-          <span className="pill pill-blue">5 Regional Hubs Online</span>
+          <span className={`pill ${isEligible ? 'pill-green' : 'pill-amber'}`}>
+            {isEligible ? 'Ready for Donation' : `${passedCount}/4 Checks Met`}
+          </span>
+        </div>
+
+        <div className="bag-elig-grid">
+          {/* Left: Hanging Medical Blood Bag + Live IV Drip Chamber */}
+          <div
+            className={`blood-bag-stage ${bagShakePhase === 1 ? 'shake-a' : bagShakePhase === 2 ? 'shake-b' : ''}`}
+            onAnimationEnd={(e) => {
+              if (e.target === e.currentTarget) setBagShakePhase(0);
+            }}
+          >
+            <div className="bag-hook-ring" aria-hidden="true" />
+            <div className="bag-ports" aria-hidden="true">
+              <span className="bag-port" />
+              <span className="bag-port" />
+            </div>
+
+            <div className="blood-bag-body" onClick={handleBagTap} title="Click bag to shake">
+              <div className="blood-bag-liquid" style={{ height: `${activeReserve.fillPct}%` }} aria-hidden="true">
+                <svg className={`bag-wave ${effectsActive ? 'moving' : ''}`} viewBox="0 0 240 20" preserveAspectRatio="none">
+                  <path d="M0,10 Q30,2 60,10 T120,10 Q150,2 180,10 T240,10 L240,20 L0,20 Z" />
+                </svg>
+                <span className="vial-bubble b1" />
+                <span className="vial-bubble b2" />
+              </div>
+
+              <div className="blood-bag-label">
+                <div className="bag-label-top mono">
+                  <span>LIFELINE HUB</span>
+                  <label className="bag-group-select-wrap" title="Select blood group">
+                    <select
+                      className="bag-group-select mono"
+                      aria-label="Select reserve blood group"
+                      value={activeBlood}
+                      onChange={(e) => {
+                        setActiveBlood(e.target.value);
+                        triggerBagShake();
+                      }}
+                    >
+                      {BLOOD_ORDER.map((bg) => (
+                        <option key={bg} value={bg}>
+                          {bg}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={11} className="bag-select-arrow" aria-hidden="true" />
+                  </label>
+                </div>
+                <div className="bag-label-mid">
+                  <strong>WHOLE BLOOD</strong>
+                  <span className="mono">450 mL • CPDA-1</span>
+                </div>
+                <div className="bag-barcode" aria-hidden="true" />
+                <div className="bag-label-foot mono">
+                  <span>{activeReserve.label}</span>
+                  <strong>{activeReserve.units} UNITS</strong>
+                </div>
+              </div>
+            </div>
+
+            {/* IV Drip Chamber + Falling Blood Drop */}
+            <div className="iv-chamber" aria-hidden="true">
+              <div className="iv-nozzle" />
+              <span className={`iv-drop ${effectsActive ? 'dripping' : ''}`} />
+              <div className="iv-pool" />
+            </div>
+            <div className="iv-tube" aria-hidden="true" />
+            <span className="bag-tap-hint mono" aria-hidden="true">TAP BAG TO SHAKE</span>
+          </div>
+
+          {/* Right: Interactive 4-Step Eligibility Checker */}
+          <div className="elig-card">
+            <div className="elig-head">
+              <div>
+                <h4 className="elig-title">Can I Donate Today?</h4>
+                <p className="elig-sub">Toggle all 4 clinical criteria to check instant eligibility</p>
+              </div>
+              <span className="elig-score mono">{passedCount}/4</span>
+            </div>
+
+            <div className="elig-progress-track" aria-hidden="true">
+              <div
+                className={`elig-progress-fill ${isEligible ? 'ready' : ''}`}
+                style={{ width: `${(passedCount / eligList.length) * 100}%` }}
+              />
+            </div>
+
+            <div className="elig-checks-grid">
+              {eligList.map((item) => {
+                const checked = eligChecks[item.key];
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={`elig-check-btn ${checked ? 'checked' : ''}`}
+                    aria-pressed={checked}
+                    onClick={() => toggleElig(item.key)}
+                  >
+                    <span className="elig-box" aria-hidden="true">
+                      {checked && <Check size={14} strokeWidth={3} />}
+                    </span>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className={`elig-verdict ${isEligible ? 'ok' : 'wait'}`}>
+              <div className="elig-verdict-left">
+                {isEligible ? <CheckCircle2 size={20} color="var(--emerald)" aria-hidden="true" /> : <ShieldCheck size={20} color="var(--amber)" aria-hidden="true" />}
+                <div>
+                  <strong>{isEligible ? 'ELIGIBLE TO DONATE' : 'WAIT RECOMMENDED'}</strong>
+                  <span>
+                    {isEligible
+                      ? 'All 4 safety criteria met — you can book a donation slot now.'
+                      : `Meet all 4 criteria (${4 - passedCount} remaining) before donating.`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="elig-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={!isEligible}
+                  onClick={() => onNavigate('appointment')}
+                >
+                  <CalendarClock size={14} aria-hidden="true" />
+                  <span>Book Slot</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => onNavigate('donor')}
+                >
+                  <span>Donor Registry</span>
+                  <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Emergency Helpline & Dispatch Contact Cards */}
+      <section className="contact-footer" aria-label="Emergency Contact and Blood Bank Address">
+        <div className="contact-footer-grid-bg" aria-hidden="true" />
+        <div className="contact-beam" aria-hidden="true" />
+
+        <div className="contact-footer-head">
+          <div className="contact-head-left">
+            <div className="contact-badges-row">
+              <span className="contact-live-pill">
+                <span className="pulse-dot" aria-hidden="true" />
+                <span>LIVE 24/7 EMERGENCY COMMAND</span>
+              </span>
+              <span className="pill pill-blue">5 Regional Hubs Online</span>
+            </div>
+            <h3 className="contact-mega-title">Need Urgent Blood Support?</h3>
+            <p className="contact-mega-sub">
+              Direct 24&times;7 trauma helpline, hospital cross-match desk, and cold-chain blood bank headquarters.
+            </p>
+          </div>
+
+          <button type="button" className="btn btn-primary btn-glow" onClick={() => onNavigate('dispatch')}>
+            <Zap size={16} aria-hidden="true" />
+            <span>Emergency Dispatch</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </button>
         </div>
 
         <div className="contact-cards-grid">
           <button
             type="button"
-            className="contact-card holo-card"
+            className="contact-card emerald-card holo-card"
             onClick={() => copyContact('phone', '+91 22 4890 1122', 'Helpline')}
             title="Click to copy emergency helpline"
           >
-            <div className="contact-card-icon phone-pulse" aria-hidden="true">
-              <PhoneCall size={18} />
+            <div className="contact-card-top">
+              <div className="contact-card-icon phone-pulse" aria-hidden="true">
+                <PhoneCall size={22} />
+              </div>
+              <span className="contact-tag-badge mono">RESPONSE &lt; 30S</span>
             </div>
             <div className="contact-card-body">
               <span className="contact-card-label">24/7 Emergency Helpline</span>
               <strong className="contact-card-val mono">+91 22 4890 1122</strong>
+              <p className="contact-card-note">Toll-free trauma &amp; emergency blood ambulance desk</p>
             </div>
-            <span className="contact-action-tag">
-              {copiedKey === 'phone' ? <Check size={14} color="var(--emerald)" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-              <span>{copiedKey === 'phone' ? 'Copied' : 'Copy'}</span>
-            </span>
+            <div className="contact-card-foot">
+              <span className="contact-action-tag">
+                {copiedKey === 'phone' ? <Check size={14} color="var(--emerald)" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                <span>{copiedKey === 'phone' ? 'Copied to Clipboard' : 'Click to Copy Number'}</span>
+              </span>
+            </div>
           </button>
 
           <button
             type="button"
-            className="contact-card holo-card"
+            className="contact-card cyan-card holo-card"
             onClick={() => copyContact('email', 'support@lifelinehub.org', 'Email')}
             title="Click to copy support email"
           >
-            <div className="contact-card-icon email-glow" aria-hidden="true">
-              <Mail size={18} />
+            <div className="contact-card-top">
+              <div className="contact-card-icon email-glow" aria-hidden="true">
+                <Mail size={22} />
+              </div>
+              <span className="contact-tag-badge mono">LAB &amp; HOSPITAL DESK</span>
             </div>
             <div className="contact-card-body">
               <span className="contact-card-label">Dispatch &amp; Lab Support</span>
               <strong className="contact-card-val">support@lifelinehub.org</strong>
+              <p className="contact-card-note">Hospital blood requests, lab queries &amp; donor sync</p>
             </div>
-            <span className="contact-action-tag">
-              {copiedKey === 'email' ? <Check size={14} color="var(--emerald)" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-              <span>{copiedKey === 'email' ? 'Copied' : 'Copy'}</span>
-            </span>
+            <div className="contact-card-foot">
+              <span className="contact-action-tag">
+                {copiedKey === 'email' ? <Check size={14} color="var(--emerald)" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                <span>{copiedKey === 'email' ? 'Copied to Clipboard' : 'Click to Copy Email'}</span>
+              </span>
+            </div>
           </button>
 
           <button
             type="button"
-            className="contact-card holo-card"
+            className="contact-card crimson-card holo-card"
             onClick={() => onNavigate('blood_bank')}
             title="View partnered blood banks"
           >
-            <div className="contact-card-icon pin-pulse" aria-hidden="true">
-              <MapPin size={18} />
+            <div className="contact-card-top">
+              <div className="contact-card-icon pin-pulse" aria-hidden="true">
+                <MapPin size={22} />
+              </div>
+              <span className="contact-tag-badge mono">HEADQUARTERS</span>
             </div>
             <div className="contact-card-body">
-              <span className="contact-card-label">Headquarters Address</span>
+              <span className="contact-card-label">Central Blood Bank Address</span>
               <strong className="contact-card-val">Parel Medical Corridor, Mumbai - 400012</strong>
+              <p className="contact-card-note">Open 24/7 &bull; Cross-Match Lab &amp; Rapid Dispatch</p>
             </div>
-            <span className="contact-action-tag">
-              <span>Banks</span>
-              <ArrowRight size={13} aria-hidden="true" />
-            </span>
+            <div className="contact-card-foot">
+              <span className="contact-action-tag">
+                <span>View Regional Blood Banks</span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </span>
+            </div>
           </button>
         </div>
 
-        <div className="city-marquee-wrap" aria-label="Regional Blood Bank Centers">
-          <div className="city-marquee-track">
+        {/* Bold Crimson Running Line for Regional Hospitals & Blood Banks */}
+        <div className="hub-ribbon-marquee" aria-label="Regional Blood Bank Centers">
+          <div className="hub-ribbon-track">
             {[...REGIONAL_HUBS, ...REGIONAL_HUBS].map((hub, idx) => (
-              <span key={`${hub}-${idx}`} className="city-marquee-pill mono">
-                <span className="marquee-dot" aria-hidden="true" />
-                <span>{hub}</span>
+              <span key={`${hub.city}-${idx}`} className="hub-ribbon-item">
+                <Sparkles size={13} className="hub-ribbon-spark" aria-hidden="true" />
+                <span>{`${hub.name} • ${hub.area} (${hub.status})`}</span>
               </span>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Editorial Site Footer */}
+      <footer className="site-footer" aria-label="LifeLine Hub Footer">
+        <div className="site-footer-grid">
+          <div className="site-footer-brand">
+            <div className="site-footer-logo-row">
+              <span className="site-footer-icon" aria-hidden="true">
+                <Droplets size={20} />
+              </span>
+              <div>
+                <strong>LifeLine Hub</strong>
+                <span className="mono">BLOOD BANK NETWORK</span>
+              </div>
+            </div>
+            <p className="site-footer-desc">
+              Connecting voluntary donors, partner blood bank centers, and hospital care teams with real-time
+              inventory and clinical screening visibility.
+            </p>
+          </div>
+
+          <div className="site-footer-col">
+            <h4 className="mono">PLATFORM</h4>
+            <button type="button" onClick={() => onNavigate('dashboard')}>Command Dashboard</button>
+            <button type="button" onClick={() => onNavigate('vials')}>Blood Vials &amp; Matrix</button>
+            <button type="button" onClick={() => onNavigate('blood_stock')}>Live Blood Stock</button>
+            <button type="button" onClick={() => onNavigate('dispatch')}>Emergency Dispatch</button>
+          </div>
+
+          <div className="site-footer-col">
+            <h4 className="mono">OPERATIONS</h4>
+            <button type="button" onClick={() => onNavigate('donor')}>Donor Registry</button>
+            <button type="button" onClick={() => onNavigate('blood_bank')}>Blood Bank Centers</button>
+            <button type="button" onClick={() => onNavigate('hospital')}>Partner Hospitals</button>
+            <button type="button" onClick={() => onNavigate('blood_test')}>Lab Screenings</button>
+          </div>
+
+          <div className="site-footer-col">
+            <h4 className="mono">NETWORK SUMMARY</h4>
+            <p className="site-footer-stat">
+              {counts?.totalDonors ?? 10} registered donors &bull; {counts?.totalBanks ?? 10} partner blood banks
+            </p>
+            <button
+              type="button"
+              className="back-top-btn"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            >
+              <span>Back to Top</span>
+              <ArrowUp size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="site-footer-bottom">
+          <span className="site-footer-copy">
+            <HeartHandshake size={14} color="#fb7185" aria-hidden="true" />
+            <span>LifeLine Hub Blood Bank Management System</span>
+          </span>
+          <span className="site-footer-right">
+            12 MySQL tables &bull; Clinical inventory &amp; partner directory
+          </span>
         </div>
       </footer>
     </>

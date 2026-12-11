@@ -19,6 +19,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ShieldAlert,
+  Sparkles,
   Stethoscope,
   UserCheck,
   UserCog,
@@ -93,6 +94,15 @@ const TABLE_IDS = [
 ];
 
 const AUTH_STORAGE_KEY = 'lifeline_auth_session';
+const FX_STORAGE_KEY = 'lifeline_fx_enabled';
+
+function loadFxPreference() {
+  try {
+    return localStorage.getItem(FX_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
 
 function loadSavedUser() {
   try {
@@ -114,6 +124,20 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
   const [showSplash, setShowSplash] = useState(true);
+  const [effectsActive, setEffectsActive] = useState(loadFxPreference);
+
+  function toggleEffects() {
+    setEffectsActive((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(FX_STORAGE_KEY, String(next));
+      } catch {
+        // ignore storage errors
+      }
+      showToast(next ? 'Animations enabled' : 'Animations paused (Calm Mode)');
+      return next;
+    });
+  }
 
   function showToast(message, type = 'success') {
     setToast({ message, type, id: Date.now() });
@@ -218,7 +242,16 @@ export default function App() {
     return (
       <>
         {showSplash && <SplashIntro onDone={() => setShowSplash(false)} />}
-        <LoginView onLogin={handleLogin} />
+        <LoginView onLogin={handleLogin} effectsActive={effectsActive} />
+        <button
+          type="button"
+          className={`fx-stealth-toggle ${effectsActive ? 'on' : 'off'}`}
+          onClick={toggleEffects}
+          aria-label={effectsActive ? 'Turn animations off' : 'Turn animations on'}
+          title={effectsActive ? 'Animations: ON (Click to turn off)' : 'Animations: OFF (Click to turn on)'}
+        >
+          <Sparkles size={13} aria-hidden="true" />
+        </button>
       </>
     );
   }
@@ -226,7 +259,7 @@ export default function App() {
   return (
     <>
       {showSplash && <SplashIntro onDone={() => setShowSplash(false)} />}
-      <div className={`app-shell ${sidebarOpen ? 'sidebar-open' : ''}`}>
+      <div className={`app-shell ${sidebarOpen ? 'sidebar-open' : ''} ${effectsActive ? '' : 'fx-off'}`}>
       {sidebarOpen && (
         <div
           className="sidebar-backdrop"
@@ -372,7 +405,7 @@ export default function App() {
 
         <main className="page-body">
           {activeTab === 'home' ? (
-            <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} onToast={showToast} />
+            <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} onToast={showToast} effectsActive={effectsActive} />
           ) : ['dashboard', 'vials', 'dispatch', 'network', 'alerts'].includes(activeTab) ? (
             <DashboardView
               key={`${activeTab}-${refreshKey}`}
@@ -410,6 +443,15 @@ export default function App() {
           <span>{toast.message}</span>
         </div>
       )}
+      <button
+        type="button"
+        className={`fx-stealth-toggle ${effectsActive ? 'on' : 'off'}`}
+        onClick={toggleEffects}
+        aria-label={effectsActive ? 'Turn animations off' : 'Turn animations on'}
+        title={effectsActive ? 'Animations: ON (Click to turn off)' : 'Animations: OFF (Click to turn on)'}
+      >
+        <Sparkles size={13} aria-hidden="true" />
+      </button>
       </div>
     </>
   );

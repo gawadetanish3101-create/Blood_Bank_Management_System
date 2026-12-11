@@ -87,30 +87,6 @@ function attachLightDismissFallback(dialogEl, onClose) {
   };
   dialogEl.addEventListener('pointerdown', onDown);
   dialogEl.addEventListener('pointerup', onUp);
-  function handleExportCsv() {
-    if (filteredAndSorted.length === 0) {
-      onToast?.('No rows to export.', 'error');
-      return;
-    }
-    const headers = config.columns.map((c) => c.name);
-    const escapeCsv = (val) => {
-      const s = val === null || val === undefined ? '' : String(val);
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const csvLines = [
-      headers.join(','),
-      ...filteredAndSorted.map((r) => headers.map((h) => escapeCsv(r[h])).join(',')),
-    ];
-    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${tableName}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-    onToast?.(`Exported ${filteredAndSorted.length} rows to ${tableName}.csv`);
-  }
-
   return () => {
     dialogEl.removeEventListener('pointerdown', onDown);
     dialogEl.removeEventListener('pointerup', onUp);

@@ -275,9 +275,9 @@ export default function HomeView({ onNavigate, onToast, effectsActive = true }) 
             <span>{TICKER_MESSAGES[tickerIdx]}</span>
           </div>
 
-          <h3 className="landing-title">
+          <h2 className="landing-title">
             LifeLine Hub — Next-Gen Blood Bank Telemetry OS
-          </h3>
+          </h2>
 
           <p className="landing-lead">
             Full-spectrum command center for <code>Blood_Bank_Management_System</code>. Watch compatible blood stock,

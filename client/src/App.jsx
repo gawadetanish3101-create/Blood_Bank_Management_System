@@ -95,6 +95,27 @@ const TABLE_IDS = [
 
 const AUTH_STORAGE_KEY = 'lifeline_auth_session';
 const FX_STORAGE_KEY = 'lifeline_fx_enabled';
+const SPLASH_SESSION_KEY = 'lifeline_splash_seen_v1';
+const DASHBOARD_SUB_IDS = ['vials', 'dispatch', 'network', 'alerts'];
+const VALID_TABS = new Set(['home', 'dashboard', ...DASHBOARD_SUB_IDS, ...TABLE_IDS]);
+
+function readTabFromHash() {
+  try {
+    const raw = window.location.hash.replace(/^#/, '').trim();
+    return VALID_TABS.has(raw) ? raw : 'home';
+  } catch {
+    return 'home';
+  }
+}
+
+function shouldShowInitialSplash() {
+  if (loadSavedUser()) return false;
+  try {
+    return sessionStorage.getItem(SPLASH_SESSION_KEY) !== '1';
+  } catch {
+    return true;
+  }
+}
 
 function loadFxPreference() {
   try {
@@ -115,16 +136,27 @@ function loadSavedUser() {
 
 export default function App() {
   const [user, setUser] = useState(loadSavedUser);
-  const [activeTab, setActiveTab] = useState('home');
+  const [activeTab, setActiveTab] = useState(readTabFromHash);
   const [meta, setMeta] = useState({});
   const [tableCounts, setTableCounts] = useState({});
   const [health, setHealth] = useState({ checked: false, mode: 'live', database: '' });
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [dashboardMenuOpen, setDashboardMenuOpen] = useState(false);
+  const [dashboardMenuOpen, setDashboardMenuOpen] = useState(() =>
+    ['dashboard', ...DASHBOARD_SUB_IDS].includes(readTabFromHash())
+  );
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(shouldShowInitialSplash);
   const [effectsActive, setEffectsActive] = useState(loadFxPreference);
+
+  function markSplashDone() {
+    try {
+      sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+    setShowSplash(false);
+  }
 
   function toggleEffects() {
     setEffectsActive((prev) => {
@@ -177,6 +209,17 @@ export default function App() {
     return unsubscribe;
   }, []);
 
+  useEffect(() => {
+    function handleHashChange() {
+      const next = readTabFromHash();
+      setActiveTab(next);
+      setDashboardMenuOpen(['dashboard', ...DASHBOARD_SUB_IDS].includes(next));
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
   const DASHBOARD_TITLES = {
     dashboard: 'LifeLine Hub Command Center',
     vials: 'Blood Vials & Compatibility Matrix',
@@ -197,12 +240,16 @@ export default function App() {
       } else {
         setDashboardMenuOpen(true);
       }
-    } else if (['vials', 'dispatch', 'network', 'alerts'].includes(tab)) {
+    } else if (DASHBOARD_SUB_IDS.includes(tab)) {
       setDashboardMenuOpen(true);
     } else {
       setDashboardMenuOpen(false);
     }
     setActiveTab(tab);
+    if (window.location.hash !== `#${tab}`) {
+      window.location.hash = `#${tab}`;
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
     if (window.innerWidth <= 920) {
       setSidebarOpen(false);
     }
@@ -213,6 +260,10 @@ export default function App() {
     setActiveTab('home');
     setSidebarOpen(false);
     setDashboardMenuOpen(false);
+    if (window.location.hash !== '#home') {
+      window.location.hash = '#home';
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
     try {
       const json = JSON.stringify(session);
       if (rememberMe) {
@@ -241,7 +292,7 @@ export default function App() {
   if (!user) {
     return (
       <>
-        {showSplash && <SplashIntro onDone={() => setShowSplash(false)} />}
+        {showSplash && <SplashIntro onDone={markSplashDone} />}
         <LoginView onLogin={handleLogin} effectsActive={effectsActive} />
         <button
           type="button"
@@ -258,7 +309,7 @@ export default function App() {
 
   return (
     <>
-      {showSplash && <SplashIntro onDone={() => setShowSplash(false)} />}
+      {showSplash && <SplashIntro onDone={markSplashDone} />}
       <div className={`app-shell ${sidebarOpen ? 'sidebar-open' : ''} ${effectsActive ? '' : 'fx-off'}`}>
       {sidebarOpen && (
         <div
@@ -406,13 +457,14 @@ export default function App() {
         <main className="page-body">
           {activeTab === 'home' ? (
             <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} onToast={showToast} effectsActive={effectsActive} />
-          ) : ['dashboard', 'vials', 'dispatch', 'network', 'alerts'].includes(activeTab) ? (
+          ) : ['dashboard', ...DASHBOARD_SUB_IDS].includes(activeTab) ? (
             <DashboardView
               key={`${activeTab}-${refreshKey}`}
               section={activeTab}
               onNavigate={navigateTo}
               onToast={showToast}
               onDataChange={refreshCounts}
+              effectsActive={effectsActive}
             />
           ) : meta[activeTab] ? (
             <DataTableView

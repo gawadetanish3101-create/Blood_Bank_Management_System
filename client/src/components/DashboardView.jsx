@@ -34,7 +34,7 @@ const COMPATIBILITY = {
 
 const COMPONENT_COLORS = ['#f43f5e', '#38bdf8', '#a78bfa', '#34d399'];
 
-export default function DashboardView({ section = 'dashboard', onNavigate, onToast, onDataChange }) {
+export default function DashboardView({ section = 'dashboard', onNavigate, onToast, onDataChange, effectsActive = true }) {
   const [data, setData] = useState(null);
   const [stockRows, setStockRows] = useState([]);
   const [donorRows, setDonorRows] = useState([]);
@@ -795,13 +795,13 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
               style={{ minHeight: '30px', padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
               onClick={() => setPulseAnimated((v) => !v)}
             >
-              {pulseAnimated ? <Pause size={12} aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
-              <span>{pulseAnimated ? 'Pause' : 'Resume'}</span>
+              {effectsActive && pulseAnimated ? <Pause size={12} aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
+              <span>{effectsActive && pulseAnimated ? 'Pause' : 'Resume'}</span>
             </button>
           </div>
           <svg viewBox="0 0 360 64" className="ecg-svg" role="img" aria-label="Electrocardiogram telemetry waveform">
             <path
-              className={`ecg-line ${pulseAnimated ? 'animated' : ''}`}
+              className={`ecg-line ${effectsActive && pulseAnimated ? 'animated' : ''}`}
               d="M0,34 L45,34 L56,34 L63,20 L71,48 L79,8 L88,56 L96,34 L138,34 L148,27 L157,34 L210,34 L220,20 L228,48 L236,8 L245,56 L253,34 L295,34 L305,27 L315,34 L360,34"
             />
           </svg>

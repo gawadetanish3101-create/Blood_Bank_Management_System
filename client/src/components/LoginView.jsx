@@ -204,9 +204,9 @@ export default function LoginView({ onLogin, effectsActive = true }) {
               <Lock size={18} />
             </div>
             <div>
-              <h1 id="login-title" style={{ margin: 0, fontSize: '1.35rem' }}>
+              <h2 id="login-title" style={{ margin: 0, fontSize: '1.35rem' }}>
                 {mode === 'signin' ? 'Portal Sign In' : 'Create Portal Account'}
-              </h1>
+              </h2>
               <p style={{ margin: '0.15rem 0 0', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
                 {mode === 'signin'
                   ? 'Authenticate with your registered credentials'

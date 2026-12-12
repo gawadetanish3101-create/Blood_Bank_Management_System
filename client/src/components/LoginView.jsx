@@ -156,25 +156,26 @@ export default function LoginView({ onLogin, onBackHome, effectsActive = true })
       <div className="login-grid">
         {/* Left Bio-Telemetry Showcase */}
         <section className="login-showcase" aria-label="LifeLine Hub Overview">
-          {onBackHome && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              style={{ marginBottom: '1rem' }}
-              onClick={onBackHome}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              <span>Back to Home</span>
-            </button>
-          )}
-          <div className="brand" style={{ borderBottom: 'none', padding: 0, marginBottom: '1rem' }}>
-            <div className="brand-icon" aria-hidden="true">
-              <Droplets size={24} />
+          <div className="login-showcase-head">
+            <div className="brand" style={{ borderBottom: 'none', padding: 0 }}>
+              <div className="brand-icon" aria-hidden="true">
+                <Droplets size={24} />
+              </div>
+              <div>
+                <h1>LifeLine Hub</h1>
+                <p>Blood Bank OS</p>
+              </div>
             </div>
-            <div>
-              <h1>LifeLine Hub</h1>
-              <p>Blood Bank OS</p>
-            </div>
+            {onBackHome && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={onBackHome}
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>Back to Home</span>
+              </button>
+            )}
           </div>
 
           <div className="hero-ticker">
@@ -190,7 +191,7 @@ export default function LoginView({ onLogin, onBackHome, effectsActive = true })
             manage all 12 relational MySQL tables.
           </p>
 
-          <div className={`bio-orb-stage large ${effectsActive ? 'animated' : ''}`} style={{ margin: '1.75rem auto 0.5rem' }} aria-hidden="true">
+          <div className={`bio-orb-stage large ${effectsActive ? 'animated' : ''}`} aria-hidden="true">
             <div className="shockwave-ring s1" />
             <div className="shockwave-ring s2" />
             <div className="bio-ring bio-ring-1" />

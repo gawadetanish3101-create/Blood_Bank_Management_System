@@ -7,7 +7,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   Database,
   Droplets,
   FlaskConical,
@@ -17,17 +16,14 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
-  MapPin,
   PanelLeftClose,
   PanelLeftOpen,
-  ShieldAlert,
   Sparkles,
   Stethoscope,
   UserCheck,
   UserCog,
   Users,
   X,
-  Zap,
 } from 'lucide-react';
 import { api } from './api';
 import DashboardView from './components/DashboardView';
@@ -36,19 +32,12 @@ import HomeView from './components/HomeView';
 import LoginView from './components/LoginView';
 import SplashIntro from './components/SplashIntro';
 
-const DASHBOARD_SUB_ITEMS = [
-  { id: 'vials', label: 'Blood Vials & Match', icon: Droplets },
-  { id: 'dispatch', label: 'Emergency Dispatch', icon: Zap },
-  { id: 'network', label: 'City Network', icon: MapPin },
-  { id: 'alerts', label: 'Lab Alerts & Mix', icon: ShieldAlert },
-];
-
 const NAV_GROUPS = [
   {
     title: 'Command',
     items: [
       { id: 'home', label: 'Home', icon: Home },
-      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, hasSub: true },
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     ],
   },
   {
@@ -175,9 +164,6 @@ export default function App() {
   const [tableCounts, setTableCounts] = useState({});
   const [health, setHealth] = useState({ checked: false, mode: 'live', database: '' });
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [dashboardMenuOpen, setDashboardMenuOpen] = useState(() =>
-    Boolean(loadSavedUser()) && ['dashboard', ...DASHBOARD_SUB_IDS].includes(readTabFromHash())
-  );
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
   const [showSplash, setShowSplash] = useState(shouldShowInitialSplash);
@@ -287,19 +273,16 @@ export default function App() {
       if (!signedInUser && next !== 'home') {
         if (next !== 'login') setPendingTab(next);
         setActiveTab('login');
-        setDashboardMenuOpen(false);
         window.scrollTo({ top: 0, behavior: 'auto' });
         return;
       }
       if (signedInUser && next === 'login') {
         window.history.replaceState(null, '', '#dashboard');
         setActiveTab('dashboard');
-        setDashboardMenuOpen(true);
         window.scrollTo({ top: 0, behavior: 'auto' });
         return;
       }
       setActiveTab(next);
-      setDashboardMenuOpen(['dashboard', ...DASHBOARD_SUB_IDS].includes(next));
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
     window.addEventListener('hashchange', handleHashChange);
@@ -342,17 +325,6 @@ export default function App() {
     }
 
     const nextTab = userRef.current && tab === 'login' ? 'dashboard' : tab;
-    if (nextTab === 'dashboard') {
-      if (effectiveTab === 'dashboard') {
-        setDashboardMenuOpen((v) => !v);
-      } else {
-        setDashboardMenuOpen(true);
-      }
-    } else if (DASHBOARD_SUB_IDS.includes(nextTab)) {
-      setDashboardMenuOpen(true);
-    } else {
-      setDashboardMenuOpen(false);
-    }
     setActiveTab(nextTab);
     if (window.location.hash !== `#${nextTab}`) {
       window.location.hash = `#${nextTab}`;
@@ -370,7 +342,6 @@ export default function App() {
     setPendingTab(null);
     setActiveTab(destination);
     setSidebarOpen(false);
-    setDashboardMenuOpen(['dashboard', ...DASHBOARD_SUB_IDS].includes(destination));
     window.history.replaceState(null, '', `#${destination}`);
     window.scrollTo({ top: 0, behavior: 'auto' });
     try {
@@ -387,7 +358,6 @@ export default function App() {
     setUser(null);
     setPendingTab(null);
     setSidebarOpen(false);
-    setDashboardMenuOpen(false);
     setActiveTab('home');
     window.history.replaceState(null, '', '#home');
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -479,58 +449,27 @@ export default function App() {
               <ul className="nav-list">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const isCurrent = effectiveTab === item.id;
+                  const isCurrent =
+                    item.id === 'dashboard'
+                      ? ['dashboard', ...DASHBOARD_SUB_IDS].includes(effectiveTab)
+                      : effectiveTab === item.id;
                   const count = tableCounts[item.id];
-                  const isDashParent = item.hasSub;
                   return (
                     <li key={item.id}>
                       <button
                         type="button"
                         className="nav-btn"
                         aria-current={isCurrent ? 'page' : undefined}
-                        aria-expanded={isDashParent ? dashboardMenuOpen : undefined}
                         onClick={() => navigateTo(item.id)}
                       >
                         <span className="nav-btn-left">
                           <Icon size={17} aria-hidden="true" />
                           <span>{item.label}</span>
                         </span>
-                        {isDashParent ? (
-                          dashboardMenuOpen ? (
-                            <ChevronDown size={15} aria-hidden="true" />
-                          ) : (
-                            <ChevronRight size={15} aria-hidden="true" />
-                          )
-                        ) : (
-                          count !== undefined && count !== null && (
-                            <span className="nav-count">{count}</span>
-                          )
+                        {count !== undefined && count !== null && (
+                          <span className="nav-count">{count}</span>
                         )}
                       </button>
-
-                      {isDashParent && dashboardMenuOpen && (
-                        <ul className="nav-sublist">
-                          {DASHBOARD_SUB_ITEMS.map((sub) => {
-                            const SubIcon = sub.icon;
-                            const isSubCurrent = effectiveTab === sub.id;
-                            return (
-                              <li key={sub.id}>
-                                <button
-                                  type="button"
-                                  className="nav-btn nav-subbtn"
-                                  aria-current={isSubCurrent ? 'page' : undefined}
-                                  onClick={() => navigateTo(sub.id)}
-                                >
-                                  <span className="nav-btn-left">
-                                    <SubIcon size={15} aria-hidden="true" />
-                                    <span>{sub.label}</span>
-                                  </span>
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
                     </li>
                   );
                 })}
@@ -644,7 +583,7 @@ export default function App() {
             <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} onToast={showToast} effectsActive={effectsActive} />
           ) : ['dashboard', ...DASHBOARD_SUB_IDS].includes(effectiveTab) ? (
             <DashboardView
-              key={`${effectiveTab}-${refreshKey}`}
+              key={`dashboard-${refreshKey}`}
               section={effectiveTab}
               onNavigate={navigateTo}
               onToast={showToast}

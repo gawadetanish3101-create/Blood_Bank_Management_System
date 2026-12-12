@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   Building2,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
   Droplets,
   HeartHandshake,
   MapPin,
@@ -15,9 +17,12 @@ import {
   ShieldAlert,
   ShieldCheck,
   Users,
+  X,
   Zap,
 } from 'lucide-react';
 import { api } from '../api';
+
+const MODULE_IDS = new Set(['vials', 'dispatch', 'network', 'alerts']);
 
 const BLOOD_GROUPS = ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'];
 
@@ -58,6 +63,33 @@ function describeArc(cx, cy, r, startAngle, endAngle) {
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
+function KpiCountValue({ target, animated = true }) {
+  const numeric = Number(target ?? 0);
+  const [display, setDisplay] = useState(animated ? 0 : numeric);
+
+  useEffect(() => {
+    if (!animated || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)) {
+      setDisplay(numeric);
+      return undefined;
+    }
+    let rafId = 0;
+    const duration = 680;
+    const start = performance.now();
+    function tick(now) {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(numeric * eased));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [numeric, animated]);
+
+  return <>{display}</>;
+}
+
 export default function DashboardView({ section = 'dashboard', onNavigate, onToast, onDataChange, effectsActive = true }) {
   const [data, setData] = useState(null);
   const [stockRows, setStockRows] = useState([]);
@@ -69,8 +101,41 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
 
   const [selectedGroup, setSelectedGroup] = useState('O+');
   const [pulseAnimated, setPulseAnimated] = useState(true);
+  const [openModule, setOpenModule] = useState(() => (MODULE_IDS.has(section) ? section : null));
+  const [renderedModule, setRenderedModule] = useState(() => (MODULE_IDS.has(section) ? section : null));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const closeTimerRef = useRef(null);
+  const drawerRef = useRef(null);
+
+  useEffect(() => {
+    if (MODULE_IDS.has(section)) {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      setRenderedModule(section);
+      setOpenModule(section);
+    }
+  }, [section]);
+
+  useEffect(() => () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+  }, []);
+
+  function toggleCommandModule(modId) {
+    if (!modId) return;
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    if (openModule === modId) {
+      setOpenModule(null);
+      closeTimerRef.current = setTimeout(() => {
+        setRenderedModule(null);
+      }, 480);
+    } else {
+      setRenderedModule(modId);
+      setOpenModule(modId);
+      requestAnimationFrame(() => {
+        drawerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+  }
 
   // Emergency Dispatch Simulator state
   const [simGroup, setSimGroup] = useState('A+');
@@ -307,528 +372,625 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
   const counts = data?.counts || {};
   const maxBankUnits = Math.max(...(data?.bankStocks || []).map((b) => Number(b.total_units || 0)), 1);
 
+  const clearedDonorCount = Math.max(0, donorRows.length - flaggedDonorIds.size);
+
   const kpis = [
-    { label: 'Registered Donors', value: counts.totalDonors ?? 0, icon: HeartHandshake, bg: 'var(--crimson-soft)', color: 'var(--crimson)', target: 'donor' },
-    { label: 'Recipients', value: counts.totalRecipients ?? 0, icon: Users, bg: 'var(--cyan-soft)', color: 'var(--cyan)', target: 'recipient' },
-    { label: 'Available Units', value: counts.totalUnits ?? 0, icon: Droplets, bg: 'rgba(244, 63, 94, 0.2)', color: '#fb7185', target: 'blood_stock' },
-    { label: 'Blood Banks', value: counts.totalBanks ?? 0, icon: Building2, bg: 'var(--emerald-soft)', color: 'var(--emerald)', target: 'blood_bank' },
-    { label: 'Pending Requests', value: counts.pendingRequests ?? 0, icon: Activity, bg: 'var(--amber-soft)', color: 'var(--amber)', target: 'blood_request' },
-    { label: 'Scheduled Visits', value: counts.scheduledAppointments ?? 0, icon: CalendarClock, bg: 'var(--violet-soft)', color: 'var(--violet)', target: 'appointment' },
+    {
+      label: 'Registered Donors',
+      value: counts.totalDonors ?? 0,
+      icon: HeartHandshake,
+      image: '/kpi/donors.jpg',
+      sub: `${clearedDonorCount} Lab Cleared`,
+      meter: Math.min(100, Math.max(30, Math.round((clearedDonorCount / Math.max(donorRows.length, 1)) * 100))),
+      target: 'donor',
+    },
+    {
+      label: 'Recipients',
+      value: counts.totalRecipients ?? 0,
+      icon: Users,
+      image: '/kpi/recipients.jpg',
+      sub: `${counts.totalHospitals ?? hospitalRows.length} Partner Hospitals`,
+      meter: Math.min(100, Math.max(28, Number(counts.totalRecipients ?? 0) * 8)),
+      target: 'recipient',
+    },
+    {
+      label: 'Available Units',
+      value: counts.totalUnits ?? 0,
+      icon: Droplets,
+      image: '/kpi/units.jpg',
+      sub: 'Across 8 Blood Groups',
+      meter: Math.min(100, Math.max(35, Math.round((Number(counts.totalUnits ?? 0) / 240) * 100))),
+      target: 'blood_stock',
+    },
+    {
+      label: 'Blood Banks',
+      value: counts.totalBanks ?? 0,
+      icon: Building2,
+      image: '/kpi/banks.jpg',
+      sub: `${cityNodes.length} Active Cities`,
+      meter: Math.min(100, Math.max(36, Number(counts.totalBanks ?? 0) * 9)),
+      target: 'blood_bank',
+    },
+    {
+      label: 'Pending Requests',
+      value: counts.pendingRequests ?? 0,
+      icon: Activity,
+      image: '/kpi/requests.jpg',
+      alertDot: Number(counts.pendingRequests ?? 0) > 0,
+      sub: Number(counts.pendingRequests ?? 0) > 0 ? 'Alert Queue Active' : 'Queue Clear',
+      meter: Math.min(100, Math.max(22, Number(counts.pendingRequests ?? 0) * 14)),
+      target: 'blood_request',
+    },
+    {
+      label: 'Scheduled Visits',
+      value: counts.scheduledAppointments ?? 0,
+      icon: CalendarClock,
+      image: '/kpi/visits.jpg',
+      sub: 'Upcoming Checkups',
+      meter: Math.min(100, Math.max(26, Number(counts.scheduledAppointments ?? 0) * 11)),
+      target: 'appointment',
+    },
   ];
 
   let cumulativeOffset = 0;
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
 
-  if (section === 'dispatch') {
-    return (
-      <section className="panel hud-panel" aria-labelledby="dispatch-heading">
-        <div className="panel-header">
-          <div>
-            <h3 id="dispatch-heading" className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Zap size={18} color="#38bdf8" aria-hidden="true" />
-              <span>Emergency Blood Dispatch &amp; Cross-Match Simulator</span>
-            </h3>
-            <p className="panel-subtitle">
-              Trace compatible stock batches, lab safety clearance, and eligible donors in real time
-            </p>
-          </div>
-          <span className={`pill ${simResult.fulfilled ? 'pill-green' : 'pill-amber'}`}>
-            {simResult.fulfilled
-              ? `READY: ${simResult.totalMatchedUnits} units available`
-              : `SHORTAGE: ${simResult.totalMatchedUnits}/${simUnits} units`}
-          </span>
-        </div>
-
-        <div className="dispatch-controls">
-          <div className="field">
-            <label htmlFor="sim-bg">Needed Blood Group</label>
-            <select id="sim-bg" value={simGroup} onChange={(e) => setSimGroup(e.target.value)}>
-              {BLOOD_GROUPS.map((bg) => (
-                <option key={bg} value={bg}>{bg}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field">
-            <label htmlFor="sim-comp">Component</label>
-            <select id="sim-comp" value={simComponent} onChange={(e) => setSimComponent(e.target.value)}>
-              <option value="Any">Any Component</option>
-              <option value="Whole Blood">Whole Blood</option>
-              <option value="Plasma">Plasma</option>
-              <option value="Platelets">Platelets</option>
-            </select>
-          </div>
-
-          <div className="field">
-            <label htmlFor="sim-units">Units Required</label>
-            <input
-              id="sim-units"
-              type="number"
-              min={1}
-              max={200}
-              value={simUnits}
-              onChange={(e) => setSimUnits(e.target.value)}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="sim-rec">Recipient</label>
-            <select id="sim-rec" value={simRecipientId} onChange={(e) => setSimRecipientId(e.target.value)}>
-              {recipientRows.map((r) => (
-                <option key={r.recipient_id} value={r.recipient_id}>
-                  #{r.recipient_id} — {r.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={dispatching}
-            onClick={handleEmergencyDispatch}
-          >
-            <Send size={15} aria-hidden="true" />
-            <span>{dispatching ? 'Dispatching...' : 'Dispatch Urgent Request'}</span>
-          </button>
-        </div>
-
-        <div className="dispatch-grid">
-          <div className="dispatch-stage">
-            <div className="dispatch-stage-head">
-              <span>1. Compatible Stock Batches</span>
-              <span>{simResult.matchingStock.length} found</span>
-            </div>
-            {simResult.matchingStock.length === 0 ? (
-              <p style={{ margin: 0, fontSize: '0.83rem', color: 'var(--text-muted)' }}>
-                No matching batches for this component/group.
+  function renderModuleContent(modId) {
+    if (modId === 'dispatch') {
+      return (
+        <section className="panel hud-panel" aria-labelledby="dispatch-heading">
+          <div className="panel-header">
+            <div>
+              <h3 id="dispatch-heading" className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Zap size={18} color="#38bdf8" aria-hidden="true" />
+                <span>Emergency Blood Dispatch &amp; Cross-Match Simulator</span>
+              </h3>
+              <p className="panel-subtitle">
+                Trace compatible stock batches, lab safety clearance, and eligible donors in real time
               </p>
-            ) : (
-              simResult.matchingStock.map((s) => (
-                <div key={s.stock_id} className="dispatch-match-row">
+            </div>
+            <span className={`pill ${simResult.fulfilled ? 'pill-green' : 'pill-amber'}`}>
+              {simResult.fulfilled
+                ? `READY: ${simResult.totalMatchedUnits} units available`
+                : `SHORTAGE: ${simResult.totalMatchedUnits}/${simUnits} units`}
+            </span>
+          </div>
+
+          <div className="dispatch-controls">
+            <div className="field">
+              <label htmlFor="sim-bg">Needed Blood Group</label>
+              <select id="sim-bg" value={simGroup} onChange={(e) => setSimGroup(e.target.value)}>
+                {BLOOD_GROUPS.map((bg) => (
+                  <option key={bg} value={bg}>{bg}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="sim-comp">Component</label>
+              <select id="sim-comp" value={simComponent} onChange={(e) => setSimComponent(e.target.value)}>
+                <option value="Any">Any Component</option>
+                <option value="Whole Blood">Whole Blood</option>
+                <option value="Plasma">Plasma</option>
+                <option value="Platelets">Platelets</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="sim-units">Units Required</label>
+              <input
+                id="sim-units"
+                type="number"
+                min={1}
+                max={200}
+                value={simUnits}
+                onChange={(e) => setSimUnits(e.target.value)}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="sim-rec">Recipient</label>
+              <select id="sim-rec" value={simRecipientId} onChange={(e) => setSimRecipientId(e.target.value)}>
+                {recipientRows.map((r) => (
+                  <option key={r.recipient_id} value={r.recipient_id}>
+                    #{r.recipient_id} — {r.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={dispatching}
+              onClick={handleEmergencyDispatch}
+            >
+              <Send size={15} aria-hidden="true" />
+              <span>{dispatching ? 'Dispatching...' : 'Dispatch Urgent Request'}</span>
+            </button>
+          </div>
+
+          <div className="dispatch-grid">
+            <div className="dispatch-stage">
+              <div className="dispatch-stage-head">
+                <span>1. Compatible Stock Batches</span>
+                <span>{simResult.matchingStock.length} found</span>
+              </div>
+              {simResult.matchingStock.length === 0 ? (
+                <p style={{ margin: 0, fontSize: '0.83rem', color: 'var(--text-muted)' }}>
+                  No matching batches for this component/group.
+                </p>
+              ) : (
+                simResult.matchingStock.map((s) => (
+                  <div key={s.stock_id} className="dispatch-match-row">
+                    <div>
+                      <strong>{s.bank?.bank_name || `Bank #${s.bank_id}`}</strong>
+                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                        {s.component_type} • Exp <span className="mono">{s.expiry_date}</span>
+                      </div>
+                    </div>
+                    <span className="pill pill-blood">
+                      {s.blood_group} ({s.units_available}u)
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="dispatch-stage">
+              <div className="dispatch-stage-head">
+                <span>2. Lab Safety Gate</span>
+                <span>{simResult.quarantinedCount} quarantined</span>
+              </div>
+              <div className="dispatch-match-row">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <ShieldCheck size={16} color="#34d399" aria-hidden="true" />
+                  <span>Cleared Compatible Donors</span>
+                </span>
+                <span className="pill pill-green">{simResult.clearedDonors.length}</span>
+              </div>
+              <div className="dispatch-match-row">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <ShieldAlert size={16} color="#fca5a5" aria-hidden="true" />
+                  <span>Excluded (Positive Screening)</span>
+                </span>
+                <span className="pill pill-red">{simResult.quarantinedCount}</span>
+              </div>
+              <div className="dispatch-match-row">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <CheckCircle2 size={16} color="#38bdf8" aria-hidden="true" />
+                  <span>Allowed Donor Groups</span>
+                </span>
+                <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                  {COMPATIBILITY[simGroup].receive.join(', ')}
+                </span>
+              </div>
+            </div>
+
+            <div className="dispatch-stage">
+              <div className="dispatch-stage-head">
+                <span>3. Ready-to-Call Donors</span>
+                <span>{simResult.clearedDonors.length} cleared</span>
+              </div>
+              {simResult.clearedDonors.map((d) => (
+                <div key={d.donor_id} className="dispatch-match-row">
                   <div>
-                    <strong>{s.bank?.bank_name || `Bank #${s.bank_id}`}</strong>
+                    <strong>{d.name}</strong>
                     <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                      {s.component_type} • Exp <span className="mono">{s.expiry_date}</span>
+                      {d.city} • <span className="mono">{d.phone}</span>
                     </div>
                   </div>
-                  <span className="pill pill-blood">
-                    {s.blood_group} ({s.units_available}u)
-                  </span>
+                  <span className="pill pill-green">{d.blood_group}</span>
                 </div>
-              ))
-            )}
-          </div>
-
-          <div className="dispatch-stage">
-            <div className="dispatch-stage-head">
-              <span>2. Lab Safety Gate</span>
-              <span>{simResult.quarantinedCount} quarantined</span>
-            </div>
-            <div className="dispatch-match-row">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <ShieldCheck size={16} color="#34d399" aria-hidden="true" />
-                <span>Cleared Compatible Donors</span>
-              </span>
-              <span className="pill pill-green">{simResult.clearedDonors.length}</span>
-            </div>
-            <div className="dispatch-match-row">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <ShieldAlert size={16} color="#fca5a5" aria-hidden="true" />
-                <span>Excluded (Positive Screening)</span>
-              </span>
-              <span className="pill pill-red">{simResult.quarantinedCount}</span>
-            </div>
-            <div className="dispatch-match-row">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <CheckCircle2 size={16} color="#38bdf8" aria-hidden="true" />
-                <span>Allowed Donor Groups</span>
-              </span>
-              <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-                {COMPATIBILITY[simGroup].receive.join(', ')}
-              </span>
-            </div>
-          </div>
-
-          <div className="dispatch-stage">
-            <div className="dispatch-stage-head">
-              <span>3. Ready-to-Call Donors</span>
-              <span>{simResult.clearedDonors.length} cleared</span>
-            </div>
-            {simResult.clearedDonors.map((d) => (
-              <div key={d.donor_id} className="dispatch-match-row">
-                <div>
-                  <strong>{d.name}</strong>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                    {d.city} • <span className="mono">{d.phone}</span>
-                  </div>
-                </div>
-                <span className="pill pill-green">{d.blood_group}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  if (section === 'vials') {
-    return (
-      <>
-        <section className="panel" aria-labelledby="blood-vials-heading">
-          <div className="panel-header">
-            <div>
-              <h3 id="blood-vials-heading" className="panel-title">
-                Interactive Blood Vials &amp; ABO/Rh Compatibility Matrix
-              </h3>
-              <p className="panel-subtitle">
-                Click any blood group capsule to inspect compatibility rules and matching eligible donors
-              </p>
-            </div>
-            <span className="pill pill-blood">Selected: {selectedGroup}</span>
-          </div>
-
-          <div className="vial-grid">
-            {BLOOD_GROUPS.map((bg, idx) => {
-              const info = groupMap.get(bg);
-              const units = Number(info?.total_units || 0);
-              const fillPct = units === 0 ? 0 : Math.max(18, Math.round((units / maxGroupUnits) * 84));
-              const isSelected = selectedGroup === bg;
-
-              return (
-                <button
-                  key={bg}
-                  type="button"
-                  className="blood-vial"
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedGroup(bg)}
-                >
-                  <div
-                    className="vial-liquid"
-                    style={{ height: `${fillPct}%`, '--wave-delay': `${idx * -0.55}s` }}
-                    aria-hidden="true"
-                  >
-                    <svg className="vial-wave vial-wave-back" viewBox="0 0 240 20" preserveAspectRatio="none">
-                      <path d="M0,10 Q30,2 60,10 T120,10 Q150,2 180,10 T240,10 L240,20 L0,20 Z" />
-                    </svg>
-                    <svg className="vial-wave vial-wave-front" viewBox="0 0 240 20" preserveAspectRatio="none">
-                      <path
-                        className="wave-fill"
-                        d="M0,11 Q30,3 60,11 T120,11 Q150,3 180,11 T240,11 L240,20 L0,20 Z"
-                      />
-                      <path
-                        className="wave-crest"
-                        d="M0,11 Q30,3 60,11 T120,11 Q150,3 180,11 T240,11"
-                      />
-                    </svg>
-                    <span className="vial-bubble b1" />
-                    <span className="vial-bubble b2" />
-                    <span className="vial-bubble b3" />
-                  </div>
-                  <div className="vial-content">
-                    <div className="vial-group">{bg}</div>
-                    <div className="vial-units">{units} units</div>
-                    <div className="vial-meta">{info?.batch_count || 0} batch(es)</div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="compat-box">
-            <div>
-              <div className="compat-label">{selectedGroup} Can Receive From</div>
-              <div className="pill-row">
-                {COMPATIBILITY[selectedGroup].receive.map((bg) => (
-                  <span key={bg} className="pill pill-green">{bg}</span>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="compat-label">{selectedGroup} Can Donate To</div>
-              <div className="pill-row">
-                {COMPATIBILITY[selectedGroup].donate.map((bg) => (
-                  <span key={bg} className="pill pill-blue">{bg}</span>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="compat-label">Matching Donors Found ({compatibleDonors.length})</div>
-              <div className="pill-row">
-                {compatibleDonors.map((d) => (
-                  <span key={d.donor_id} className="pill pill-blood">
-                    {d.name} ({d.blood_group})
-                  </span>
-                ))}
-              </div>
+              ))}
             </div>
           </div>
         </section>
+      );
+    }
 
-        <section className="panel" aria-labelledby="compatible-donors-heading">
-          <div className="panel-header">
-            <div>
-              <h3 id="compatible-donors-heading" className="panel-title">
-                Eligible Donors for {selectedGroup}
-              </h3>
-              <p className="panel-subtitle">Direct contact list filtered by compatibility rules</p>
-            </div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('donor')}>
-              Full Donor Registry
-            </button>
-          </div>
-          <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby="compatible-donors-heading">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">ID</th>
-                  <th scope="col">Name</th>
-                  <th scope="col">Blood Group</th>
-                  <th scope="col">City</th>
-                  <th scope="col">Phone</th>
-                  <th scope="col">Email</th>
-                </tr>
-              </thead>
-              <tbody>
-                {compatibleDonors.map((d) => (
-                  <tr key={d.donor_id}>
-                    <td className="mono">#{d.donor_id}</td>
-                    <td>{d.name}</td>
-                    <td><span className="pill pill-blood">{d.blood_group}</span></td>
-                    <td>{d.city}</td>
-                    <td className="mono">{d.phone}</td>
-                    <td>{d.email}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </>
-    );
-  }
-
-  if (section === 'network') {
-    return (
-      <>
-        <section className="panel" aria-labelledby="city-network-heading">
-          <div className="panel-header">
-            <div>
-              <h3 id="city-network-heading" className="panel-title">Regional City Network Hub</h3>
-              <p className="panel-subtitle">
-                Live geographical footprint across Donors, Partner Hospitals, and Blood Banks
-              </p>
-            </div>
-            <span className="pill pill-blue">{cityNodes.length} active cities</span>
-          </div>
-          <div className="city-grid">
-            {cityNodes.slice(0, 8).map((node) => (
-              <div key={node.city} className="city-node">
-                <div className="city-node-name">
-                  <span>{node.city}</span>
-                  <MapPin size={15} color="#38bdf8" aria-hidden="true" />
-                </div>
-                <div className="city-metrics">
-                  <span className="pill pill-blood">{node.donors} Donor(s)</span>
-                  <span className="pill pill-blue">{node.hospitals} Hosp</span>
-                  <span className="pill pill-green">{node.banks} Bank</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="panel" aria-labelledby="bank-stock-heading">
-          <div className="panel-header">
-            <div>
-              <h3 id="bank-stock-heading" className="panel-title">Blood Bank Capacity Telemetry</h3>
-              <p className="panel-subtitle">Total available units per blood bank</p>
-            </div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('blood_bank')}>
-              Manage Banks
-            </button>
-          </div>
-          <div className="bar-list">
-            {(data?.bankStocks || []).map((bank) => {
-              const pct = Math.round((Number(bank.total_units || 0) / maxBankUnits) * 100);
-              return (
-                <div key={bank.bank_id}>
-                  <div className="bar-row-top">
-                    <span>
-                      {bank.bank_name} <span style={{ color: 'var(--text-muted)' }}>({bank.city})</span>
-                    </span>
-                    <strong className="mono">{bank.total_units} units</strong>
-                  </div>
-                  <div className="bar-track">
-                    <div className="bar-fill" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </>
-    );
-  }
-
-  if (section === 'alerts') {
-    return (
-      <>
-        <div className="two-col">
-          <section className="panel" aria-labelledby="component-donut-heading">
+    if (modId === 'vials') {
+      return (
+        <>
+          <section className="panel" aria-labelledby="blood-vials-heading">
             <div className="panel-header">
               <div>
-                <h3 id="component-donut-heading" className="panel-title">Blood Component Mix</h3>
-                <p className="panel-subtitle">Distribution across Whole Blood, Plasma &amp; Platelets</p>
+                <h3 id="blood-vials-heading" className="panel-title">
+                  Interactive Blood Vials &amp; ABO/Rh Compatibility Matrix
+                </h3>
+                <p className="panel-subtitle">
+                  Click any blood group capsule to inspect compatibility rules and matching eligible donors
+                </p>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('blood_stock')}>
-                Stock Table
-              </button>
+              <span className="pill pill-blood">Selected: {selectedGroup}</span>
             </div>
-            <div className="donut-wrap">
-              <svg width="144" height="144" viewBox="0 0 144 144" role="img" aria-label="Blood component distribution chart">
-                <circle cx="72" cy="72" r={radius} fill="none" stroke="var(--ring-track)" strokeWidth="18" />
-                {componentBreakdown.items.map((item) => {
-                  const segLen = (item.units / componentBreakdown.total) * circumference;
-                  const dashArray = `${segLen} ${circumference - segLen}`;
-                  const dashOffset = -cumulativeOffset;
-                  cumulativeOffset += segLen;
-                  return (
-                    <circle
-                      key={item.name}
-                      cx="72"
-                      cy="72"
-                      r={radius}
-                      fill="none"
-                      stroke={item.color}
-                      strokeWidth="18"
-                      strokeDasharray={dashArray}
-                      strokeDashoffset={dashOffset}
-                      transform="rotate(-90 72 72)"
-                    />
-                  );
-                })}
-                <text x="72" y="68" textAnchor="middle" fill="var(--text)" fontSize="18" fontWeight="700" fontFamily="JetBrains Mono, monospace">
-                  {counts.totalUnits ?? 0}
-                </text>
-                <text x="72" y="86" textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontFamily="Inter, sans-serif">
-                  TOTAL UNITS
-                </text>
-              </svg>
 
-              <div className="donut-legend">
-                {componentBreakdown.items.map((item) => (
-                  <div key={item.name} className="legend-item">
-                    <span className="legend-left">
-                      <span className="legend-swatch" style={{ background: item.color }} aria-hidden="true" />
-                      <span>{item.name}</span>
+            <div className="vial-grid">
+              {BLOOD_GROUPS.map((bg, idx) => {
+                const info = groupMap.get(bg);
+                const units = Number(info?.total_units || 0);
+                const fillPct = units === 0 ? 0 : Math.max(18, Math.round((units / maxGroupUnits) * 84));
+                const isSelected = selectedGroup === bg;
+
+                return (
+                  <button
+                    key={bg}
+                    type="button"
+                    className="blood-vial"
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedGroup(bg)}
+                  >
+                    <div
+                      className="vial-liquid"
+                      style={{ height: `${fillPct}%`, '--wave-delay': `${idx * -0.55}s` }}
+                      aria-hidden="true"
+                    >
+                      <svg className="vial-wave vial-wave-back" viewBox="0 0 240 20" preserveAspectRatio="none">
+                        <path d="M0,10 Q30,2 60,10 T120,10 Q150,2 180,10 T240,10 L240,20 L0,20 Z" />
+                      </svg>
+                      <svg className="vial-wave vial-wave-front" viewBox="0 0 240 20" preserveAspectRatio="none">
+                        <path
+                          className="wave-fill"
+                          d="M0,11 Q30,3 60,11 T120,11 Q150,3 180,11 T240,11 L240,20 L0,20 Z"
+                        />
+                        <path
+                          className="wave-crest"
+                          d="M0,11 Q30,3 60,11 T120,11 Q150,3 180,11 T240,11"
+                        />
+                      </svg>
+                      <span className="vial-bubble b1" />
+                      <span className="vial-bubble b2" />
+                      <span className="vial-bubble b3" />
+                    </div>
+                    <div className="vial-content">
+                      <div className="vial-group">{bg}</div>
+                      <div className="vial-units">{units} units</div>
+                      <div className="vial-meta">{info?.batch_count || 0} batch(es)</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="compat-box">
+              <div>
+                <div className="compat-label">{selectedGroup} Can Receive From</div>
+                <div className="pill-row">
+                  {COMPATIBILITY[selectedGroup].receive.map((bg) => (
+                    <span key={bg} className="pill pill-green">{bg}</span>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="compat-label">{selectedGroup} Can Donate To</div>
+                <div className="pill-row">
+                  {COMPATIBILITY[selectedGroup].donate.map((bg) => (
+                    <span key={bg} className="pill pill-blue">{bg}</span>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="compat-label">Matching Donors Found ({compatibleDonors.length})</div>
+                <div className="pill-row">
+                  {compatibleDonors.map((d) => (
+                    <span key={d.donor_id} className="pill pill-blood">
+                      {d.name} ({d.blood_group})
                     </span>
-                    <strong className="mono">{item.units} units</strong>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           </section>
 
-          <section className="panel" aria-labelledby="alert-radar-heading">
+          <section className="panel" aria-labelledby="compatible-donors-heading">
             <div className="panel-header">
               <div>
-                <h3 id="alert-radar-heading" className="panel-title">Clinical Alert Radar</h3>
-                <p className="panel-subtitle">Flagged lab screenings &amp; high-priority requests</p>
+                <h3 id="compatible-donors-heading" className="panel-title">
+                  Eligible Donors for {selectedGroup}
+                </h3>
+                <p className="panel-subtitle">Direct contact list filtered by compatibility rules</p>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('blood_test')}>
-                Lab Tests
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('donor')}>
+                Full Donor Registry
               </button>
             </div>
-            <div className="radar-list">
-              {flaggedTests.map((t) => {
-                const reasons = [
-                  t.HIV_result === 'Positive' && 'HIV+',
-                  t.Hepatitis_result === 'Positive' && 'Hepatitis+',
-                  t.malaria_result === 'Positive' && 'Malaria+',
-                ]
-                  .filter(Boolean)
-                  .join(', ');
+            <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby="compatible-donors-heading">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Blood Group</th>
+                    <th scope="col">City</th>
+                    <th scope="col">Phone</th>
+                    <th scope="col">Email</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {compatibleDonors.map((d) => (
+                    <tr key={d.donor_id}>
+                      <td className="mono">#{d.donor_id}</td>
+                      <td>{d.name}</td>
+                      <td><span className="pill pill-blood">{d.blood_group}</span></td>
+                      <td>{d.city}</td>
+                      <td className="mono">{d.phone}</td>
+                      <td>{d.email}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      );
+    }
+
+    if (modId === 'network') {
+      return (
+        <>
+          <section className="panel" aria-labelledby="city-network-heading">
+            <div className="panel-header">
+              <div>
+                <h3 id="city-network-heading" className="panel-title">Regional City Network Hub</h3>
+                <p className="panel-subtitle">
+                  Live geographical footprint across Donors, Partner Hospitals, and Blood Banks
+                </p>
+              </div>
+              <span className="pill pill-blue">{cityNodes.length} active cities</span>
+            </div>
+            <div className="city-grid">
+              {cityNodes.slice(0, 8).map((node) => (
+                <div key={node.city} className="city-node">
+                  <div className="city-node-name">
+                    <span>{node.city}</span>
+                    <MapPin size={15} color="#38bdf8" aria-hidden="true" />
+                  </div>
+                  <div className="city-metrics">
+                    <span className="pill pill-blood">{node.donors} Donor(s)</span>
+                    <span className="pill pill-blue">{node.hospitals} Hosp</span>
+                    <span className="pill pill-green">{node.banks} Bank</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="panel" aria-labelledby="bank-stock-heading">
+            <div className="panel-header">
+              <div>
+                <h3 id="bank-stock-heading" className="panel-title">Blood Bank Capacity Telemetry</h3>
+                <p className="panel-subtitle">Total available units per blood bank</p>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('blood_bank')}>
+                Manage Banks
+              </button>
+            </div>
+            <div className="bar-list">
+              {(data?.bankStocks || []).map((bank) => {
+                const pct = Math.round((Number(bank.total_units || 0) / maxBankUnits) * 100);
                 return (
-                  <div key={t.test_id} className="radar-item">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                      <ShieldAlert size={16} color="#fca5a5" aria-hidden="true" />
+                  <div key={bank.bank_id}>
+                    <div className="bar-row-top">
                       <span>
-                        Test <strong className="mono">#{t.test_id}</strong> (Donor #{t.donor_id}, {t.blood_group})
+                        {bank.bank_name} <span style={{ color: 'var(--text-muted)' }}>({bank.city})</span>
                       </span>
+                      <strong className="mono">{bank.total_units} units</strong>
                     </div>
-                    <span className="pill pill-red">{reasons}</span>
+                    <div className="bar-track">
+                      <div className="bar-fill" style={{ width: `${pct}%` }} />
+                    </div>
                   </div>
                 );
               })}
-              {(data?.recentRequests || [])
-                .filter((r) => r.priority === 'High' && r.request_status === 'Pending')
-                .map((req) => (
-                  <div key={`req-${req.request_id}`} className="radar-item">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                      <AlertTriangle size={16} color="#fbbf24" aria-hidden="true" />
-                      <span>
-                        Urgent Request <strong className="mono">#{req.request_id}</strong> — {req.recipient_name || 'Recipient'}
-                      </span>
-                    </div>
-                    <span className="pill pill-amber">{req.blood_group} High</span>
-                  </div>
-                ))}
             </div>
           </section>
-        </div>
+        </>
+      );
+    }
 
-        <section className="panel" aria-labelledby="appointments-heading">
-          <div className="panel-header">
-            <div>
-              <h3 id="appointments-heading" className="panel-title">Appointments Schedule</h3>
-              <p className="panel-subtitle">Upcoming donor visits &amp; health checkups</p>
-            </div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('appointment')}>
-              Manage Appointments
-            </button>
-          </div>
-          <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby="appointments-heading">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">Donor</th>
-                  <th scope="col">Purpose</th>
-                  <th scope="col">Date &amp; Time</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(data?.upcomingAppointments || []).map((apt) => (
-                  <tr key={apt.appointment_id}>
-                    <td>{apt.donor_name || '—'}</td>
-                    <td>{apt.purpose}</td>
-                    <td className="mono">{apt.appointment_date} {apt.appointment_time}</td>
-                    <td>
-                      <span
-                        className={`pill ${
-                          apt.appointment_status === 'Completed'
-                            ? 'pill-green'
-                            : apt.appointment_status === 'Cancelled'
-                            ? 'pill-red'
-                            : 'pill-blue'
-                        }`}
-                      >
-                        {apt.appointment_status}
+    if (modId === 'alerts') {
+      return (
+        <>
+          <div className="two-col">
+            <section className="panel" aria-labelledby="component-donut-heading">
+              <div className="panel-header">
+                <div>
+                  <h3 id="component-donut-heading" className="panel-title">Blood Component Mix</h3>
+                  <p className="panel-subtitle">Distribution across Whole Blood, Plasma &amp; Platelets</p>
+                </div>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('blood_stock')}>
+                  Stock Table
+                </button>
+              </div>
+              <div className="donut-wrap">
+                <svg width="144" height="144" viewBox="0 0 144 144" role="img" aria-label="Blood component distribution chart">
+                  <circle cx="72" cy="72" r={radius} fill="none" stroke="var(--ring-track)" strokeWidth="18" />
+                  {componentBreakdown.items.map((item) => {
+                    const segLen = (item.units / componentBreakdown.total) * circumference;
+                    const dashArray = `${segLen} ${circumference - segLen}`;
+                    const dashOffset = -cumulativeOffset;
+                    cumulativeOffset += segLen;
+                    return (
+                      <circle
+                        key={item.name}
+                        cx="72"
+                        cy="72"
+                        r={radius}
+                        fill="none"
+                        stroke={item.color}
+                        strokeWidth="18"
+                        strokeDasharray={dashArray}
+                        strokeDashoffset={dashOffset}
+                        transform="rotate(-90 72 72)"
+                      />
+                    );
+                  })}
+                  <text x="72" y="68" textAnchor="middle" fill="var(--text)" fontSize="18" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                    {counts.totalUnits ?? 0}
+                  </text>
+                  <text x="72" y="86" textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontFamily="Inter, sans-serif">
+                    TOTAL UNITS
+                  </text>
+                </svg>
+
+                <div className="donut-legend">
+                  {componentBreakdown.items.map((item) => (
+                    <div key={item.name} className="legend-item">
+                      <span className="legend-left">
+                        <span className="legend-swatch" style={{ background: item.color }} aria-hidden="true" />
+                        <span>{item.name}</span>
                       </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      <strong className="mono">{item.units} units</strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <section className="panel" aria-labelledby="alert-radar-heading">
+              <div className="panel-header">
+                <div>
+                  <h3 id="alert-radar-heading" className="panel-title">Clinical Alert Radar</h3>
+                  <p className="panel-subtitle">Flagged lab screenings &amp; high-priority requests</p>
+                </div>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('blood_test')}>
+                  Lab Tests
+                </button>
+              </div>
+              <div className="radar-list">
+                {flaggedTests.map((t) => {
+                  const reasons = [
+                    t.HIV_result === 'Positive' && 'HIV+',
+                    t.Hepatitis_result === 'Positive' && 'Hepatitis+',
+                    t.malaria_result === 'Positive' && 'Malaria+',
+                  ]
+                    .filter(Boolean)
+                    .join(', ');
+                  return (
+                    <div key={t.test_id} className="radar-item">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                        <ShieldAlert size={16} color="#fca5a5" aria-hidden="true" />
+                        <span>
+                          Test <strong className="mono">#{t.test_id}</strong> (Donor #{t.donor_id}, {t.blood_group})
+                        </span>
+                      </div>
+                      <span className="pill pill-red">{reasons}</span>
+                    </div>
+                  );
+                })}
+                {(data?.recentRequests || [])
+                  .filter((r) => r.priority === 'High' && r.request_status === 'Pending')
+                  .map((req) => (
+                    <div key={`req-${req.request_id}`} className="radar-item">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                        <AlertTriangle size={16} color="#fbbf24" aria-hidden="true" />
+                        <span>
+                          Urgent Request <strong className="mono">#{req.request_id}</strong> — {req.recipient_name || 'Recipient'}
+                        </span>
+                      </div>
+                      <span className="pill pill-amber">{req.blood_group} High</span>
+                    </div>
+                  ))}
+              </div>
+            </section>
           </div>
-        </section>
-      </>
-    );
+
+          <section className="panel" aria-labelledby="appointments-heading">
+            <div className="panel-header">
+              <div>
+                <h3 id="appointments-heading" className="panel-title">Appointments Schedule</h3>
+                <p className="panel-subtitle">Upcoming donor visits &amp; health checkups</p>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('appointment')}>
+                Manage Appointments
+              </button>
+            </div>
+            <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby="appointments-heading">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Donor</th>
+                    <th scope="col">Purpose</th>
+                    <th scope="col">Date &amp; Time</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(data?.upcomingAppointments || []).map((apt) => (
+                    <tr key={apt.appointment_id}>
+                      <td>{apt.donor_name || '—'}</td>
+                      <td>{apt.purpose}</td>
+                      <td className="mono">{apt.appointment_date} {apt.appointment_time}</td>
+                      <td>
+                        <span
+                          className={`pill ${
+                            apt.appointment_status === 'Completed'
+                              ? 'pill-green'
+                              : apt.appointment_status === 'Cancelled'
+                              ? 'pill-red'
+                              : 'pill-blue'
+                          }`}
+                        >
+                          {apt.appointment_status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      );
+    }
+
+    return null;
   }
 
-  // Default clean, uncluttered Dashboard Overview
+  const commandModules = [
+    {
+      id: 'vials',
+      code: '01 // MATRIX',
+      title: 'Blood Vials & Match',
+      desc: 'Live 8-group capsules & compatibility',
+      badge: `${counts.totalUnits ?? 0}u Stock`,
+      tone: 'crimson',
+      icon: Droplets,
+    },
+    {
+      id: 'dispatch',
+      code: '02 // SIMULATOR',
+      title: 'Emergency Dispatch',
+      desc: 'Cross-match stock & urgent routing',
+      badge: `${counts.pendingRequests ?? 0} Pending`,
+      tone: 'cyan',
+      icon: Zap,
+    },
+    {
+      id: 'network',
+      code: '03 // GEO-HUB',
+      title: 'City Network',
+      desc: 'Cities, hospitals & bank capacity',
+      badge: `${cityNodes.length} Cities`,
+      tone: 'emerald',
+      icon: MapPin,
+    },
+    {
+      id: 'alerts',
+      code: '04 // SCREENING',
+      title: 'Lab Alerts & Mix',
+      desc: 'Positive tests, components & visits',
+      badge: `${flaggedTests.length} Flagged`,
+      tone: 'violet',
+      icon: ShieldAlert,
+    },
+  ];
+
+  const openModuleIndex = commandModules.findIndex((m) => m.id === openModule);
+  const activeModuleMeta = commandModules.find((m) => m.id === (openModule || renderedModule));
+
+  // Dashboard Overview with Unified Segmented Command Console & Animated Drawer
   return (
     <>
       <section className="hero-banner" aria-label="Blood Bank Command Overview">
@@ -840,18 +1002,15 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
           <h3>Real-Time Blood Inventory &amp; Donor Network</h3>
           <p>
             Quick overview across {counts.totalBanks ?? 0} blood banks, {counts.totalHospitals ?? 0} partner
-            hospitals, and {counts.totalUnits ?? 0} active units. Use the left sidebar to jump directly to Blood
-            Vials, Emergency Dispatch, City Network, or any database table.
+            hospitals, and {counts.totalUnits ?? 0} active units. Launch any of the 4 tactical telemetry modules
+            directly below or manage tables from the sidebar.
           </p>
           <div className="hero-actions">
-            <button type="button" className="btn btn-primary" onClick={() => onNavigate('vials')}>
-              <Droplets size={16} aria-hidden="true" /> Blood Vials &amp; Match
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={() => onNavigate('dispatch')}>
-              <Zap size={16} aria-hidden="true" /> Emergency Dispatch
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={loadDashboard}>
+            <button type="button" className="btn btn-primary" onClick={loadDashboard}>
               <RefreshCw size={16} aria-hidden="true" /> Sync Telemetry
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => onNavigate('blood_stock')}>
+              <Droplets size={16} aria-hidden="true" /> Blood Stock Table
             </button>
           </div>
         </div>
@@ -997,18 +1156,128 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
         </div>
       </section>
 
+      {/* Unified Segmented Command Console + Animated 3D Drawer */}
+      <section className="cmd-dock-wrap" aria-label="Clinical Telemetry Modules">
+        <div
+          className={`cmd-rail ${openModule ? 'has-active' : ''} ${
+            activeModuleMeta ? `tone-${activeModuleMeta.tone}` : ''
+          }`}
+        >
+          <div
+            className="cmd-rail-track"
+            role="tablist"
+            aria-label="Command modules"
+            style={{ '--active-idx': openModuleIndex >= 0 ? openModuleIndex : 0 }}
+          >
+            <div
+              className={`cmd-rail-slider ${openModuleIndex >= 0 ? 'visible' : 'hidden'}`}
+              aria-hidden="true"
+            />
+            {commandModules.map((mod) => {
+              const ModIcon = mod.icon;
+              const isOpen = openModule === mod.id;
+              return (
+                <button
+                  key={mod.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isOpen}
+                  aria-expanded={isOpen}
+                  className={`cmd-seg-btn tone-${mod.tone} ${isOpen ? 'active' : ''}`}
+                  onClick={() => toggleCommandModule(mod.id)}
+                >
+                  <span className="cmd-seg-icon" aria-hidden="true">
+                    <ModIcon size={17} />
+                  </span>
+                  <span className="cmd-seg-meta">
+                    <span className="cmd-seg-title">{mod.title}</span>
+                    <span className="cmd-seg-badge mono">{mod.badge}</span>
+                  </span>
+                  <ChevronDown size={15} className="cmd-seg-chevron" aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div
+          ref={drawerRef}
+          className={`cmd-drawer-shell ${openModule ? 'open' : 'closed'} ${
+            activeModuleMeta ? `tone-${activeModuleMeta.tone}` : ''
+          }`}
+          aria-hidden={!openModule}
+        >
+          <div className="cmd-drawer-clip">
+            {renderedModule && (
+              <div className="cmd-drawer-frame">
+                <div className="cmd-scan-beam" aria-hidden="true" />
+                <div className="cmd-drawer-bar">
+                  <span className="cmd-drawer-title mono">
+                    <span className="pulse-dot" aria-hidden="true" />
+                    <span>
+                      {activeModuleMeta?.code} — {activeModuleMeta?.title.toUpperCase()}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm cmd-drawer-close"
+                    onClick={() => toggleCommandModule(openModule || renderedModule)}
+                  >
+                    <X size={14} aria-hidden="true" />
+                    <span>Close</span>
+                  </button>
+                </div>
+                <div key={renderedModule} className="cmd-drawer-stage">
+                  {renderModuleContent(renderedModule)}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
       <div className="kpi-grid kpi-grid-6">
-        {kpis.map((item) => {
+        {kpis.map((item, idx) => {
           const Icon = item.icon;
           return (
-            <button key={item.label} type="button" className="kpi-card" onClick={() => onNavigate(item.target)}>
-              <div>
-                <div className="kpi-label">{item.label}</div>
-                <div className="kpi-value">{item.value}</div>
+            <button
+              key={item.label}
+              type="button"
+              className="kpi-card kpi-telemetry kpi-with-art"
+              style={{ '--kpi-delay': `${idx * 65}ms` }}
+              onClick={() => onNavigate(item.target)}
+            >
+              <div className="kpi-art" aria-hidden="true">
+                <img className="kpi-art-img" src={item.image} alt="" loading="lazy" />
+                <span className="kpi-art-scrim" />
               </div>
-              <span className="kpi-icon" style={{ background: item.bg, color: item.color }} aria-hidden="true">
-                <Icon size={20} />
-              </span>
+              <span className="kpi-aura" aria-hidden="true" />
+              <div className="kpi-head-row">
+                <div>
+                  <div className="kpi-label">{item.label}</div>
+                  <div className="kpi-value">
+                    <KpiCountValue target={item.value} animated={effectsActive} />
+                  </div>
+                </div>
+                <span className="kpi-icon" aria-hidden="true">
+                  <Icon size={18} />
+                </span>
+              </div>
+
+              <div className="kpi-meter-track" aria-hidden="true">
+                <div className="kpi-meter-fill" style={{ width: `${item.meter}%` }} />
+              </div>
+
+              <div className="kpi-foot-row">
+                <span className="kpi-sub mono">
+                  {item.alertDot && <span className="kpi-alert-dot" aria-hidden="true" />}
+                  <span>{item.sub}</span>
+                </span>
+                <span className="kpi-cta mono">
+                  <span>Open</span>
+                  <ArrowRight size={13} aria-hidden="true" />
+                </span>
+              </div>
             </button>
           );
         })}

@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Building2,
   CalendarClock,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -96,6 +97,7 @@ const TABLE_IDS = [
 
 const AUTH_STORAGE_KEY = 'lifeline_auth_session';
 const FX_STORAGE_KEY = 'lifeline_fx_enabled';
+const THEME_STORAGE_KEY = 'lifeline_theme_v1';
 const SPLASH_SESSION_KEY = 'lifeline_splash_seen_v1';
 const DASHBOARD_SUB_IDS = ['vials', 'dispatch', 'network', 'alerts'];
 const VALID_TABS = new Set(['home', 'login', 'dashboard', ...DASHBOARD_SUB_IDS, ...TABLE_IDS]);
@@ -118,11 +120,28 @@ function shouldShowInitialSplash() {
   }
 }
 
+const THEME_OPTIONS = [
+  { id: 'obsidian', label: 'Obsidian', swatch: 'obsidian' },
+  { id: 'velvet', label: 'Velvet Crimson', swatch: 'velvet' },
+  { id: 'blush', label: 'Rose Blush', swatch: 'blush' },
+];
+
 function loadFxPreference() {
   try {
     return localStorage.getItem(FX_STORAGE_KEY) !== 'false';
   } catch {
     return true;
+  }
+}
+
+function loadThemePreference() {
+  try {
+    const raw = localStorage.getItem(THEME_STORAGE_KEY);
+    const saved = THEME_OPTIONS.some((t) => t.id === raw) ? raw : 'obsidian';
+    document.documentElement.setAttribute('data-theme', saved);
+    return saved;
+  } catch {
+    return 'obsidian';
   }
 }
 
@@ -163,6 +182,43 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [showSplash, setShowSplash] = useState(shouldShowInitialSplash);
   const [effectsActive, setEffectsActive] = useState(loadFxPreference);
+  const [theme, setTheme] = useState(loadThemePreference);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const themeDropdownRef = useRef(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    if (!themeMenuOpen) return undefined;
+    function handleOutside(e) {
+      if (themeDropdownRef.current && !themeDropdownRef.current.contains(e.target)) {
+        setThemeMenuOpen(false);
+      }
+    }
+    function handleEsc(e) {
+      if (e.key === 'Escape') setThemeMenuOpen(false);
+    }
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [themeMenuOpen]);
+
+  function handleThemeChange(nextTheme) {
+    setTheme(nextTheme);
+    setThemeMenuOpen(false);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch {
+      // ignore storage errors
+    }
+    const label = THEME_OPTIONS.find((t) => t.id === nextTheme)?.label || nextTheme;
+    showToast(`Theme: ${label}`);
+  }
 
   function markSplashDone() {
     try {
@@ -519,6 +575,40 @@ export default function App() {
                 <span>MySQL Live ({health.database || 'Blood_Bank_Management_System'})</span>
               </div>
             )}
+            <div className="theme-dropdown" ref={themeDropdownRef}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm theme-dropdown-btn"
+                aria-haspopup="menu"
+                aria-expanded={themeMenuOpen}
+                onClick={() => setThemeMenuOpen((v) => !v)}
+              >
+                <span className={`theme-swatch ${theme}`} aria-hidden="true" />
+                <span>Theme</span>
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
+
+              {themeMenuOpen && (
+                <div className="theme-dropdown-menu" role="menu" aria-label="Choose color theme">
+                  {THEME_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={theme === opt.id}
+                      className={`theme-dropdown-item ${theme === opt.id ? 'active' : ''}`}
+                      onClick={() => handleThemeChange(opt.id)}
+                    >
+                      <span className="theme-dropdown-item-left">
+                        <span className={`theme-swatch ${opt.swatch}`} aria-hidden="true" />
+                        <span>{opt.label}</span>
+                      </span>
+                      {theme === opt.id && <Check size={14} aria-hidden="true" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             {user ? (
               <>
                 <div className="user-badge" title={`Signed in as ${user.email}`}>

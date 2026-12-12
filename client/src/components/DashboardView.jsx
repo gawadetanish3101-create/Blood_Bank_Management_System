@@ -34,6 +34,30 @@ const COMPATIBILITY = {
 
 const COMPONENT_COLORS = ['#f43f5e', '#38bdf8', '#a78bfa', '#34d399'];
 
+const LOW_STOCK_THRESHOLD = 15;
+const HIGH_STOCK_THRESHOLD = 25;
+
+function getStockLevel(units) {
+  if (units < LOW_STOCK_THRESHOLD) return { key: 'low', label: 'Low Stock' };
+  if (units >= HIGH_STOCK_THRESHOLD) return { key: 'high', label: 'High Stock' };
+  return { key: 'normal', label: 'Normal Stock' };
+}
+
+function polarPoint(cx, cy, r, angleDeg) {
+  const rad = (angleDeg * Math.PI) / 180;
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  };
+}
+
+function describeArc(cx, cy, r, startAngle, endAngle) {
+  const start = polarPoint(cx, cy, r, startAngle);
+  const end = polarPoint(cx, cy, r, endAngle);
+  const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
+  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+}
+
 export default function DashboardView({ section = 'dashboard', onNavigate, onToast, onDataChange, effectsActive = true }) {
   const [data, setData] = useState(null);
   const [stockRows, setStockRows] = useState([]);
@@ -122,6 +146,52 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
       })),
     };
   }, [stockRows]);
+
+  const [focusedReactorGroup, setFocusedReactorGroup] = useState(null);
+
+  const reactorNodes = useMemo(() => {
+    const cx = 170;
+    const cy = 170;
+    const arcRadius = 106;
+    const nodeRadius = 144;
+
+    return BLOOD_GROUPS.map((bg, idx) => {
+      const info = groupMap.get(bg);
+      const units = Number(info?.total_units || 0);
+      const batches = Number(info?.batch_count || 0);
+      const ratio = units === 0 ? 0 : Math.max(0.18, units / maxGroupUnits);
+      const centerDeg = idx * 45 - 90;
+      const startDeg = centerDeg - 17;
+      const endDeg = centerDeg + 17;
+      const fillEndDeg = startDeg + (endDeg - startDeg) * Math.min(1, ratio);
+      const pos = polarPoint(cx, cy, nodeRadius, centerDeg);
+
+      const { key: levelKey, label: levelLabel } = getStockLevel(units);
+
+      return {
+        bg,
+        units,
+        batches,
+        level: levelKey,
+        levelLabel,
+        isLow: levelKey === 'low',
+        trackPath: describeArc(cx, cy, arcRadius, startDeg, endDeg),
+        fillPath: units > 0 ? describeArc(cx, cy, arcRadius, startDeg, fillEndDeg) : '',
+        leftPct: (pos.x / 340) * 100,
+        topPct: (pos.y / 340) * 100,
+      };
+    });
+  }, [groupMap, maxGroupUnits]);
+
+  const lowStockCount = useMemo(
+    () => reactorNodes.filter((n) => n.isLow).length,
+    [reactorNodes]
+  );
+
+  const focusedReactorInfo = useMemo(
+    () => reactorNodes.find((n) => n.bg === focusedReactorGroup) || null,
+    [reactorNodes, focusedReactorGroup]
+  );
 
   const flaggedTests = useMemo(() => {
     return testRows.filter(
@@ -786,9 +856,10 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
           </div>
         </div>
 
-        <div className="ecg-card">
-          <div className="ecg-top">
-            <span>SYS // ARTERIAL TELEMETRY</span>
+        {/* Live 8-Group Clinical Telemetry Reactor + Beating Core */}
+        <div className="reactor-card">
+          <div className="reactor-card-head">
+            <span className="mono">SYS // 8-GROUP BLOOD REACTOR</span>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -799,16 +870,128 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
               <span>{effectsActive && pulseAnimated ? 'Pause' : 'Resume'}</span>
             </button>
           </div>
-          <svg viewBox="0 0 360 64" className="ecg-svg" role="img" aria-label="Electrocardiogram telemetry waveform">
-            <path
-              className={`ecg-line ${effectsActive && pulseAnimated ? 'animated' : ''}`}
-              d="M0,34 L45,34 L56,34 L63,20 L71,48 L79,8 L88,56 L96,34 L138,34 L148,27 L157,34 L210,34 L220,20 L228,48 L236,8 L245,56 L253,34 L295,34 L305,27 L315,34 L360,34"
-            />
-          </svg>
-          <div className="ecg-top" style={{ color: 'var(--text-muted)' }}>
-            <span>SCREENED TESTS: {testRows.length}</span>
-            <span style={{ color: flaggedTests.length > 0 ? '#fca5a5' : 'var(--emerald)' }}>
-              FLAGGED: {flaggedTests.length}
+
+          <div className={`reactor-stage ${effectsActive && pulseAnimated ? 'live' : 'paused'}`}>
+            <svg
+              className="reactor-svg"
+              viewBox="0 0 340 340"
+              role="img"
+              aria-label="Live 8-group blood inventory reactor"
+            >
+              {/* Rotating Outer Calibration Ring */}
+              <circle
+                cx="170"
+                cy="170"
+                r="88"
+                className="reactor-orbit-ring"
+              />
+              <circle
+                cx="170"
+                cy="170"
+                r="122"
+                className="reactor-orbit-outer"
+              />
+
+              {/* 8 Live Blood Group Gauge Segments */}
+              {reactorNodes.map((node) => {
+                const isActive = focusedReactorGroup === node.bg;
+                return (
+                  <g key={node.bg}>
+                    <path d={node.trackPath} className="reactor-seg-track" />
+                    {node.fillPath && (
+                      <path
+                        d={node.fillPath}
+                        className={`reactor-seg-fill ${node.level} ${isActive ? 'active' : ''}`}
+                      />
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+
+            {/* Interactive Blood Group Nodes around Reactor */}
+            {reactorNodes.map((node) => {
+              const isActive = focusedReactorGroup === node.bg;
+              return (
+                <button
+                  key={node.bg}
+                  type="button"
+                  className={`reactor-node ${node.level} ${isActive ? 'active' : ''}`}
+                  style={{ left: `${node.leftPct}%`, top: `${node.topPct}%` }}
+                  aria-label={`${node.bg}: ${node.units} units, ${node.levelLabel}`}
+                  onMouseEnter={() => setFocusedReactorGroup(node.bg)}
+                  onMouseLeave={() => setFocusedReactorGroup(null)}
+                  onFocus={() => setFocusedReactorGroup(node.bg)}
+                  onBlur={() => setFocusedReactorGroup(null)}
+                  onClick={() => {
+                    setSelectedGroup(node.bg);
+                    setFocusedReactorGroup((prev) => (prev === node.bg ? null : node.bg));
+                  }}
+                >
+                  <span className="reactor-node-bg">{node.bg}</span>
+                  <span className="reactor-node-u mono">{node.units}u</span>
+                </button>
+              );
+            })}
+
+            {/* Center Beating Blood Core + Live ECG */}
+            <div className="reactor-core">
+              <div className="reactor-core-pulse" aria-hidden="true" />
+              <div className="reactor-core-ecg" aria-hidden="true">
+                <svg viewBox="0 0 120 30" preserveAspectRatio="none">
+                  <path
+                    className={`ecg-line ${effectsActive && pulseAnimated ? 'animated' : ''}`}
+                    d="M0,16 L24,16 L32,6 L39,25 L46,3 L53,27 L60,16 L84,16 L91,11 L98,16 L120,16"
+                  />
+                </svg>
+              </div>
+              <div className="reactor-core-value mono">
+                {focusedReactorInfo ? focusedReactorInfo.units : counts.totalUnits ?? 0}
+              </div>
+              <div className="reactor-core-label mono">
+                {focusedReactorInfo ? `${focusedReactorInfo.bg} UNITS` : 'LIVE UNITS'}
+              </div>
+              <span
+                className={`reactor-core-status mono ${
+                  focusedReactorInfo
+                    ? focusedReactorInfo.level
+                    : lowStockCount > 0
+                    ? 'low'
+                    : 'high'
+                }`}
+              >
+                {focusedReactorInfo
+                  ? focusedReactorInfo.levelLabel.toUpperCase()
+                  : lowStockCount > 0
+                  ? `${lowStockCount} LOW ALERT`
+                  : 'ALL NOMINAL'}
+              </span>
+            </div>
+          </div>
+
+          <div className="reactor-legend mono" aria-label="Stock status indicators">
+            <span className="reactor-legend-item low">
+              <span className="reactor-legend-dot" aria-hidden="true" />
+              <span>Low Stock</span>
+            </span>
+            <span className="reactor-legend-item normal">
+              <span className="reactor-legend-dot" aria-hidden="true" />
+              <span>Normal Stock</span>
+            </span>
+            <span className="reactor-legend-item high">
+              <span className="reactor-legend-dot" aria-hidden="true" />
+              <span>High Stock</span>
+            </span>
+          </div>
+
+          <div className="reactor-card-foot mono">
+            <span>
+              {focusedReactorInfo
+                ? `${focusedReactorInfo.bg}: ${focusedReactorInfo.batches} BATCH(ES)`
+                : `SCREENED TESTS: ${testRows.length}`}
+            </span>
+            <span style={{ color: lowStockCount > 0 ? '#fda4af' : 'var(--emerald)' }}>
+              {lowStockCount > 0 ? `LOW ALERT: ${lowStockCount} GRP` : 'ALL STOCK NOMINAL'}
             </span>
           </div>
         </div>

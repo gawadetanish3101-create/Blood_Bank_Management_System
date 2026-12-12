@@ -49,7 +49,6 @@ export default function LoginView({ onLogin, onBackHome, effectsActive = true })
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -70,8 +69,7 @@ export default function LoginView({ onLogin, onBackHome, effectsActive = true })
           role: match.role,
           name: match.name,
           loggedInAt: new Date().toISOString(),
-        },
-        rememberMe
+        }
       );
       setSubmitting(false);
     }, 200);
@@ -120,8 +118,7 @@ export default function LoginView({ onLogin, onBackHome, effectsActive = true })
             role: newUser.role,
             name: newUser.name,
             loggedInAt: new Date().toISOString(),
-          },
-          rememberMe
+          }
         );
         setSubmitting(false);
       }, 220);
@@ -143,8 +140,7 @@ export default function LoginView({ onLogin, onBackHome, effectsActive = true })
           role: account.role,
           name: account.name,
           loggedInAt: new Date().toISOString(),
-        },
-        rememberMe
+        }
       );
       setSubmitting(false);
     }, 220);
@@ -336,14 +332,9 @@ export default function LoginView({ onLogin, onBackHome, effectsActive = true })
               </div>
             </div>
 
-            <div className="remember-row">
-              <input
-                id="remember-me"
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-              />
-              <label htmlFor="remember-me">Keep me signed in on this device</label>
+            <div className="remember-row" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              <ShieldCheck size={14} color="var(--emerald)" aria-hidden="true" />
+              <span>Session logs out automatically when you close this tab or browser.</span>
             </div>
 
             <button type="submit" className="btn btn-primary btn-glow" disabled={submitting} style={{ width: '100%' }}>

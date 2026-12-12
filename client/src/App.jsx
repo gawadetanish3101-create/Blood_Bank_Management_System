@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -128,7 +128,8 @@ function loadFxPreference() {
 
 function loadSavedUser() {
   try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY) || sessionStorage.getItem(AUTH_STORAGE_KEY);
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+    const raw = sessionStorage.getItem(AUTH_STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -137,6 +138,8 @@ function loadSavedUser() {
 
 export default function App() {
   const [user, setUser] = useState(loadSavedUser);
+  const userRef = useRef(user);
+  userRef.current = user;
   const [activeTab, setActiveTab] = useState(() => {
     const hashTab = readTabFromHash();
     if (!loadSavedUser()) {
@@ -224,21 +227,35 @@ export default function App() {
   useEffect(() => {
     function handleHashChange() {
       const next = readTabFromHash();
-      if (!user && next !== 'home') {
+      const signedInUser = userRef.current;
+      if (!signedInUser && next !== 'home') {
         if (next !== 'login') setPendingTab(next);
         setActiveTab('login');
         setDashboardMenuOpen(false);
         window.scrollTo({ top: 0, behavior: 'auto' });
         return;
       }
-      const target = user && next === 'login' ? 'dashboard' : next;
-      setActiveTab(target);
-      setDashboardMenuOpen(['dashboard', ...DASHBOARD_SUB_IDS].includes(target));
+      if (signedInUser && next === 'login') {
+        window.history.replaceState(null, '', '#dashboard');
+        setActiveTab('dashboard');
+        setDashboardMenuOpen(true);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        return;
+      }
+      setActiveTab(next);
+      setDashboardMenuOpen(['dashboard', ...DASHBOARD_SUB_IDS].includes(next));
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [user]);
+  }, []);
+
+  const effectiveTab =
+    user && activeTab === 'login'
+      ? 'dashboard'
+      : !user && activeTab !== 'home'
+      ? 'login'
+      : activeTab;
 
   const DASHBOARD_TITLES = {
     dashboard: 'LifeLine Hub Command Center',
@@ -249,12 +266,12 @@ export default function App() {
   };
 
   const currentTitle =
-    activeTab === 'home'
+    effectiveTab === 'home'
       ? 'LifeLine Hub // Blood Bank Network'
-      : DASHBOARD_TITLES[activeTab] || meta[activeTab]?.label || activeTab;
+      : DASHBOARD_TITLES[effectiveTab] || meta[effectiveTab]?.label || effectiveTab;
 
   function navigateTo(tab) {
-    if (!user && tab !== 'home') {
+    if (!userRef.current && tab !== 'home') {
       if (tab !== 'login') {
         setPendingTab(tab);
         const targetName = DASHBOARD_TITLES[tab] || meta[tab]?.label || tab;
@@ -268,9 +285,9 @@ export default function App() {
       return;
     }
 
-    const nextTab = user && tab === 'login' ? 'dashboard' : tab;
+    const nextTab = userRef.current && tab === 'login' ? 'dashboard' : tab;
     if (nextTab === 'dashboard') {
-      if (activeTab === 'dashboard') {
+      if (effectiveTab === 'dashboard') {
         setDashboardMenuOpen((v) => !v);
       } else {
         setDashboardMenuOpen(true);
@@ -290,26 +307,19 @@ export default function App() {
     }
   }
 
-  function handleLogin(session, rememberMe = true) {
+  function handleLogin(session) {
     const destination = pendingTab || 'dashboard';
+    userRef.current = session;
     setUser(session);
     setPendingTab(null);
     setActiveTab(destination);
     setSidebarOpen(false);
     setDashboardMenuOpen(['dashboard', ...DASHBOARD_SUB_IDS].includes(destination));
-    if (window.location.hash !== `#${destination}`) {
-      window.location.hash = `#${destination}`;
-    }
+    window.history.replaceState(null, '', `#${destination}`);
     window.scrollTo({ top: 0, behavior: 'auto' });
     try {
-      const json = JSON.stringify(session);
-      if (rememberMe) {
-        localStorage.setItem(AUTH_STORAGE_KEY, json);
-        sessionStorage.removeItem(AUTH_STORAGE_KEY);
-      } else {
-        sessionStorage.setItem(AUTH_STORAGE_KEY, json);
-        localStorage.removeItem(AUTH_STORAGE_KEY);
-      }
+      sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+      localStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
       // ignore storage errors
     }
@@ -317,14 +327,13 @@ export default function App() {
   }
 
   function handleLogout() {
+    userRef.current = null;
     setUser(null);
     setPendingTab(null);
     setSidebarOpen(false);
     setDashboardMenuOpen(false);
     setActiveTab('home');
-    if (window.location.hash !== '#home') {
-      window.location.hash = '#home';
-    }
+    window.history.replaceState(null, '', '#home');
     window.scrollTo({ top: 0, behavior: 'auto' });
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -335,7 +344,7 @@ export default function App() {
     showToast('Signed out.');
   }
 
-  if (!user && activeTab !== 'home') {
+  if (!user && effectiveTab !== 'home') {
     return (
       <>
         {showSplash && <SplashIntro onDone={markSplashDone} />}
@@ -414,7 +423,7 @@ export default function App() {
               <ul className="nav-list">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const isCurrent = activeTab === item.id;
+                  const isCurrent = effectiveTab === item.id;
                   const count = tableCounts[item.id];
                   const isDashParent = item.hasSub;
                   return (
@@ -447,7 +456,7 @@ export default function App() {
                         <ul className="nav-sublist">
                           {DASHBOARD_SUB_ITEMS.map((sub) => {
                             const SubIcon = sub.icon;
-                            const isSubCurrent = activeTab === sub.id;
+                            const isSubCurrent = effectiveTab === sub.id;
                             return (
                               <li key={sub.id}>
                                 <button
@@ -541,27 +550,29 @@ export default function App() {
         </header>
 
         <main className="page-body">
-          {activeTab === 'home' ? (
+          {effectiveTab === 'home' ? (
             <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} onToast={showToast} effectsActive={effectsActive} />
-          ) : ['dashboard', ...DASHBOARD_SUB_IDS].includes(activeTab) ? (
+          ) : ['dashboard', ...DASHBOARD_SUB_IDS].includes(effectiveTab) ? (
             <DashboardView
-              key={`${activeTab}-${refreshKey}`}
-              section={activeTab}
+              key={`${effectiveTab}-${refreshKey}`}
+              section={effectiveTab}
               onNavigate={navigateTo}
               onToast={showToast}
               onDataChange={refreshCounts}
               effectsActive={effectsActive}
             />
-          ) : meta[activeTab] ? (
+          ) : meta[effectiveTab] ? (
             <DataTableView
-              key={`${activeTab}-${refreshKey}`}
-              tableName={activeTab}
-              config={meta[activeTab]}
+              key={`${effectiveTab}-${refreshKey}`}
+              tableName={effectiveTab}
+              config={meta[effectiveTab]}
               onDataChange={refreshCounts}
               onToast={showToast}
             />
-          ) : (
+          ) : TABLE_IDS.includes(effectiveTab) ? (
             <div className="panel">Loading table configuration...</div>
+          ) : (
+            <HomeView key={`home-${refreshKey}`} onNavigate={navigateTo} onToast={showToast} effectsActive={effectsActive} />
           )}
         </main>
       </div>

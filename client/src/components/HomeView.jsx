@@ -614,8 +614,8 @@ export default function HomeView({ onNavigate, onToast, effectsActive = true }) 
           <button
             type="button"
             className="contact-card emerald-card holo-card"
-            onClick={() => copyContact('phone', '+91 22 4890 1122', 'Helpline')}
-            title="Click to copy emergency helpline"
+            onClick={() => copyContact('phone', '7678009248, 9702082589', 'Helpline')}
+            title="Click to copy emergency helpline numbers"
           >
             <div className="contact-card-top">
               <div className="contact-card-icon phone-pulse" aria-hidden="true">
@@ -625,13 +625,13 @@ export default function HomeView({ onNavigate, onToast, effectsActive = true }) 
             </div>
             <div className="contact-card-body">
               <span className="contact-card-label">24/7 Emergency Helpline</span>
-              <strong className="contact-card-val mono">+91 22 4890 1122</strong>
+              <strong className="contact-card-val mono">7678009248 &amp; 9702082589</strong>
               <p className="contact-card-note">Toll-free trauma &amp; emergency blood ambulance desk</p>
             </div>
             <div className="contact-card-foot">
               <span className="contact-action-tag">
                 {copiedKey === 'phone' ? <Check size={14} color="var(--emerald)" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-                <span>{copiedKey === 'phone' ? 'Copied to Clipboard' : 'Click to Copy Number'}</span>
+                <span>{copiedKey === 'phone' ? 'Copied to Clipboard' : 'Click to Copy Numbers'}</span>
               </span>
             </div>
           </button>

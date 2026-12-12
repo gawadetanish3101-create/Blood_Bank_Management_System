@@ -14,6 +14,7 @@ import {
   Home,
   Hospital,
   LayoutDashboard,
+  LogIn,
   LogOut,
   MapPin,
   PanelLeftClose,
@@ -97,7 +98,7 @@ const AUTH_STORAGE_KEY = 'lifeline_auth_session';
 const FX_STORAGE_KEY = 'lifeline_fx_enabled';
 const SPLASH_SESSION_KEY = 'lifeline_splash_seen_v1';
 const DASHBOARD_SUB_IDS = ['vials', 'dispatch', 'network', 'alerts'];
-const VALID_TABS = new Set(['home', 'dashboard', ...DASHBOARD_SUB_IDS, ...TABLE_IDS]);
+const VALID_TABS = new Set(['home', 'login', 'dashboard', ...DASHBOARD_SUB_IDS, ...TABLE_IDS]);
 
 function readTabFromHash() {
   try {
@@ -136,13 +137,24 @@ function loadSavedUser() {
 
 export default function App() {
   const [user, setUser] = useState(loadSavedUser);
-  const [activeTab, setActiveTab] = useState(readTabFromHash);
+  const [activeTab, setActiveTab] = useState(() => {
+    const hashTab = readTabFromHash();
+    if (!loadSavedUser()) {
+      return hashTab === 'home' ? 'home' : 'login';
+    }
+    return hashTab === 'login' ? 'home' : hashTab;
+  });
+  const [pendingTab, setPendingTab] = useState(() => {
+    if (loadSavedUser()) return null;
+    const hashTab = readTabFromHash();
+    return hashTab !== 'home' && hashTab !== 'login' ? hashTab : null;
+  });
   const [meta, setMeta] = useState({});
   const [tableCounts, setTableCounts] = useState({});
   const [health, setHealth] = useState({ checked: false, mode: 'live', database: '' });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dashboardMenuOpen, setDashboardMenuOpen] = useState(() =>
-    ['dashboard', ...DASHBOARD_SUB_IDS].includes(readTabFromHash())
+    Boolean(loadSavedUser()) && ['dashboard', ...DASHBOARD_SUB_IDS].includes(readTabFromHash())
   );
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
@@ -212,13 +224,21 @@ export default function App() {
   useEffect(() => {
     function handleHashChange() {
       const next = readTabFromHash();
-      setActiveTab(next);
-      setDashboardMenuOpen(['dashboard', ...DASHBOARD_SUB_IDS].includes(next));
+      if (!user && next !== 'home') {
+        if (next !== 'login') setPendingTab(next);
+        setActiveTab('login');
+        setDashboardMenuOpen(false);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        return;
+      }
+      const target = user && next === 'login' ? 'dashboard' : next;
+      setActiveTab(target);
+      setDashboardMenuOpen(['dashboard', ...DASHBOARD_SUB_IDS].includes(target));
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  }, [user]);
 
   const DASHBOARD_TITLES = {
     dashboard: 'LifeLine Hub Command Center',
@@ -234,20 +254,35 @@ export default function App() {
       : DASHBOARD_TITLES[activeTab] || meta[activeTab]?.label || activeTab;
 
   function navigateTo(tab) {
-    if (tab === 'dashboard') {
+    if (!user && tab !== 'home') {
+      if (tab !== 'login') {
+        setPendingTab(tab);
+        const targetName = DASHBOARD_TITLES[tab] || meta[tab]?.label || tab;
+        showToast(`Sign in to open ${targetName}.`);
+      }
+      setActiveTab('login');
+      if (window.location.hash !== '#login') {
+        window.location.hash = '#login';
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+
+    const nextTab = user && tab === 'login' ? 'dashboard' : tab;
+    if (nextTab === 'dashboard') {
       if (activeTab === 'dashboard') {
         setDashboardMenuOpen((v) => !v);
       } else {
         setDashboardMenuOpen(true);
       }
-    } else if (DASHBOARD_SUB_IDS.includes(tab)) {
+    } else if (DASHBOARD_SUB_IDS.includes(nextTab)) {
       setDashboardMenuOpen(true);
     } else {
       setDashboardMenuOpen(false);
     }
-    setActiveTab(tab);
-    if (window.location.hash !== `#${tab}`) {
-      window.location.hash = `#${tab}`;
+    setActiveTab(nextTab);
+    if (window.location.hash !== `#${nextTab}`) {
+      window.location.hash = `#${nextTab}`;
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
     if (window.innerWidth <= 920) {
@@ -256,12 +291,14 @@ export default function App() {
   }
 
   function handleLogin(session, rememberMe = true) {
+    const destination = pendingTab || 'dashboard';
     setUser(session);
-    setActiveTab('home');
+    setPendingTab(null);
+    setActiveTab(destination);
     setSidebarOpen(false);
-    setDashboardMenuOpen(false);
-    if (window.location.hash !== '#home') {
-      window.location.hash = '#home';
+    setDashboardMenuOpen(['dashboard', ...DASHBOARD_SUB_IDS].includes(destination));
+    if (window.location.hash !== `#${destination}`) {
+      window.location.hash = `#${destination}`;
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
     try {
@@ -281,19 +318,47 @@ export default function App() {
 
   function handleLogout() {
     setUser(null);
+    setPendingTab(null);
+    setSidebarOpen(false);
+    setDashboardMenuOpen(false);
+    setActiveTab('home');
+    if (window.location.hash !== '#home') {
+      window.location.hash = '#home';
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY);
       sessionStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
       // ignore storage errors
     }
+    showToast('Signed out.');
   }
 
-  if (!user) {
+  if (!user && activeTab !== 'home') {
     return (
       <>
         {showSplash && <SplashIntro onDone={markSplashDone} />}
-        <LoginView onLogin={handleLogin} effectsActive={effectsActive} />
+        <LoginView
+          onLogin={handleLogin}
+          onBackHome={() => navigateTo('home')}
+          effectsActive={effectsActive}
+        />
+        {toast && (
+          <div
+            key={toast.id}
+            role="status"
+            aria-live="polite"
+            className={`hud-toast ${toast.type === 'error' ? 'error' : ''}`}
+          >
+            {toast.type === 'error' ? (
+              <AlertTriangle size={18} aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={18} aria-hidden="true" />
+            )}
+            <span>{toast.message}</span>
+          </div>
+        )}
         <button
           type="button"
           className={`fx-stealth-toggle ${effectsActive ? 'on' : 'off'}`}
@@ -310,14 +375,15 @@ export default function App() {
   return (
     <>
       {showSplash && <SplashIntro onDone={markSplashDone} />}
-      <div className={`app-shell ${sidebarOpen ? 'sidebar-open' : ''} ${effectsActive ? '' : 'fx-off'}`}>
-      {sidebarOpen && (
+      <div className={`app-shell ${user && sidebarOpen ? 'sidebar-open' : ''} ${effectsActive ? '' : 'fx-off'}`}>
+      {user && sidebarOpen && (
         <div
           className="sidebar-backdrop"
           aria-hidden="true"
           onClick={() => setSidebarOpen(false)}
         />
       )}
+      {user && (
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Main navigation">
         <div className="brand" style={{ justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
@@ -408,25 +474,32 @@ export default function App() {
           ))}
         </nav>
       </aside>
+      )}
 
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-left">
-            <button
-              type="button"
-              className="menu-toggle"
-              aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
-              aria-expanded={sidebarOpen}
-              title={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
-              onClick={() => setSidebarOpen((v) => !v)}
-            >
-              {sidebarOpen ? (
-                <PanelLeftClose size={19} aria-hidden="true" />
-              ) : (
-                <PanelLeftOpen size={19} aria-hidden="true" />
-              )}
-              <span>{sidebarOpen ? 'Close Menu' : 'Menu'}</span>
-            </button>
+            {user ? (
+              <button
+                type="button"
+                className="menu-toggle"
+                aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+                aria-expanded={sidebarOpen}
+                title={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+                onClick={() => setSidebarOpen((v) => !v)}
+              >
+                {sidebarOpen ? (
+                  <PanelLeftClose size={19} aria-hidden="true" />
+                ) : (
+                  <PanelLeftOpen size={19} aria-hidden="true" />
+                )}
+                <span>{sidebarOpen ? 'Close Menu' : 'Menu'}</span>
+              </button>
+            ) : (
+              <div className="brand-icon" style={{ width: '34px', height: '34px', borderRadius: '10px' }} aria-hidden="true">
+                <Droplets size={18} />
+              </div>
+            )}
             <h2>{currentTitle}</h2>
           </div>
 
@@ -437,20 +510,33 @@ export default function App() {
                 <span>MySQL Live ({health.database || 'Blood_Bank_Management_System'})</span>
               </div>
             )}
-            <div className="user-badge" title={`Signed in as ${user.email}`}>
-              <UserCheck size={14} aria-hidden="true" />
-              <span>{user.name || user.email?.split('@')[0] || 'User'}</span>
-              <span className="user-role-tag">{user.role}</span>
-            </div>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleLogout}
-              title={`Signed in as ${user.email}`}
-            >
-              <LogOut size={14} aria-hidden="true" />
-              <span>Logout</span>
-            </button>
+            {user ? (
+              <>
+                <div className="user-badge" title={`Signed in as ${user.email}`}>
+                  <UserCheck size={14} aria-hidden="true" />
+                  <span>{user.name || user.email?.split('@')[0] || 'User'}</span>
+                  <span className="user-role-tag">{user.role}</span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleLogout}
+                  title={`Signed in as ${user.email}`}
+                >
+                  <LogOut size={14} aria-hidden="true" />
+                  <span>Logout</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => navigateTo('login')}
+              >
+                <LogIn size={14} aria-hidden="true" />
+                <span>Sign In</span>
+              </button>
+            )}
           </div>
         </header>
 

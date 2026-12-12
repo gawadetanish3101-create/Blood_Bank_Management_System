@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Droplets,
   Eye,
@@ -42,7 +43,7 @@ function savePortalUsers(users) {
   }
 }
 
-export default function LoginView({ onLogin, effectsActive = true }) {
+export default function LoginView({ onLogin, onBackHome, effectsActive = true }) {
   const [mode, setMode] = useState('signin'); // 'signin' | 'register'
   const [role, setRole] = useState('Admin');
   const [fullName, setFullName] = useState('');
@@ -159,6 +160,17 @@ export default function LoginView({ onLogin, effectsActive = true }) {
       <div className="login-grid">
         {/* Left Bio-Telemetry Showcase */}
         <section className="login-showcase" aria-label="LifeLine Hub Overview">
+          {onBackHome && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              style={{ marginBottom: '1rem' }}
+              onClick={onBackHome}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>Back to Home</span>
+            </button>
+          )}
           <div className="brand" style={{ borderBottom: 'none', padding: 0, marginBottom: '1rem' }}>
             <div className="brand-icon" aria-hidden="true">
               <Droplets size={24} />

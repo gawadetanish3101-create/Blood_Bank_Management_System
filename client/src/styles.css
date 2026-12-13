@@ -4100,20 +4100,36 @@ dialog.app-dialog::backdrop {
 }
 
 [data-theme='blush'] body {
-  background-color: #fff1f4;
+  background-color: #fff0f4;
   background-image:
-    radial-gradient(ellipse 75% 45% at 15% 0%, rgba(251, 113, 133, 0.24), transparent 65%),
-    radial-gradient(ellipse 65% 45% at 85% 0%, rgba(244, 63, 94, 0.16), transparent 60%);
+    radial-gradient(ellipse 78% 50% at 12% 0%, rgba(251, 113, 133, 0.28), transparent 64%),
+    radial-gradient(ellipse 68% 48% at 88% 4%, rgba(244, 63, 94, 0.2), transparent 60%),
+    radial-gradient(circle 480px at 50% 95%, rgba(253, 164, 175, 0.22), transparent 70%);
 }
 
 [data-theme='blush'] .topbar {
-  background: rgba(255, 245, 247, 0.92);
-  border-bottom: 1.5px solid rgba(190, 18, 60, 0.24);
+  background: rgba(255, 245, 248, 0.86);
+  backdrop-filter: blur(18px);
+  border-bottom: 1.5px solid rgba(190, 18, 60, 0.22);
+  box-shadow: 0 6px 20px rgba(136, 19, 55, 0.06);
 }
 
 [data-theme='blush'] .sidebar {
-  background: rgba(255, 247, 249, 0.98);
-  border-inline-end: 1.5px solid rgba(190, 18, 60, 0.24);
+  background: linear-gradient(180deg, rgba(255, 248, 250, 0.98) 0%, rgba(255, 236, 241, 0.96) 100%);
+  border-inline-end: 1.5px solid rgba(190, 18, 60, 0.22);
+}
+
+[data-theme='blush'] .user-badge {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid rgba(190, 18, 60, 0.3);
+  color: #3b1723;
+  font-weight: 600;
+}
+
+[data-theme='blush'] .user-role-tag {
+  background: rgba(190, 18, 60, 0.14);
+  color: #881337;
+  border-color: rgba(190, 18, 60, 0.34);
 }
 
 [data-theme='blush'] .brand h1,
@@ -4170,21 +4186,32 @@ dialog.app-dialog::backdrop {
 [data-theme='blush'] .panel,
 [data-theme='blush'] .kpi-card,
 [data-theme='blush'] .bento-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 238, 243, 0.88) 100%);
   border-width: 1.5px;
-  border-color: rgba(190, 18, 60, 0.28);
-  box-shadow: 0 12px 28px rgba(136, 19, 55, 0.12), 0 2px 6px rgba(190, 18, 60, 0.08);
+  border-color: rgba(190, 18, 60, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 12px 28px rgba(136, 19, 55, 0.11),
+    0 2px 6px rgba(190, 18, 60, 0.06);
 }
 
 [data-theme='blush'] .kpi-card:hover,
 [data-theme='blush'] .bento-card:hover {
-  border-color: rgba(190, 18, 60, 0.62);
-  box-shadow: 0 16px 34px rgba(190, 18, 60, 0.2);
+  border-color: rgba(190, 18, 60, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 16px 34px rgba(190, 18, 60, 0.2);
 }
 
 [data-theme='blush'] .hud-panel,
 [data-theme='blush'] .hero-banner {
-  background: linear-gradient(155deg, #ffffff, #fff5f7);
+  background:
+    radial-gradient(circle at 86% 24%, rgba(251, 113, 133, 0.22), transparent 52%),
+    linear-gradient(155deg, #ffffff 0%, #ffeef3 100%);
   border: 1.5px solid rgba(190, 18, 60, 0.34);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 18px 40px rgba(136, 19, 55, 0.12);
 }
 
 [data-theme='blush'] .hero-banner p,
@@ -4328,17 +4355,29 @@ dialog.app-dialog::backdrop {
   filter: drop-shadow(0 0 6px rgba(190, 18, 60, 0.35));
 }
 
+[data-theme='blush'] .btn-primary {
+  background: linear-gradient(135deg, #be123c 0%, #9f1239 52%, #e11d48 100%);
+  border-color: rgba(136, 19, 55, 0.45);
+  box-shadow: 0 8px 20px rgba(190, 18, 60, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+[data-theme='blush'] .btn-primary:hover {
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 55%, #9f1239 100%);
+  box-shadow: 0 10px 26px rgba(190, 18, 60, 0.38);
+}
+
 [data-theme='blush'] .btn-secondary,
 [data-theme='blush'] .menu-toggle {
-  background: #ffffff;
+  background: linear-gradient(180deg, #ffffff 0%, #fff4f7 100%);
   color: #881337;
-  border: 1.5px solid rgba(190, 18, 60, 0.38);
+  border: 1.5px solid rgba(190, 18, 60, 0.34);
   font-weight: 700;
+  box-shadow: 0 4px 12px rgba(136, 19, 55, 0.08);
 }
 
 [data-theme='blush'] .btn-secondary:hover,
 [data-theme='blush'] .menu-toggle:hover {
-  background: #ffe4e6;
+  background: #ffe4eb;
   border-color: #be123c;
 }
 
@@ -4507,12 +4546,72 @@ dialog.app-dialog::backdrop {
 
 [data-theme='blush'] .login-bg-scrim {
   background:
-    radial-gradient(circle 460px at 28% 58%, rgba(251, 113, 133, 0.26), transparent 72%),
-    linear-gradient(135deg, rgba(255, 241, 244, 0.92) 0%, rgba(255, 228, 234, 0.88) 50%, rgba(255, 241, 244, 0.95) 100%);
+    radial-gradient(circle 460px at 28% 58%, rgba(251, 113, 133, 0.28), transparent 72%),
+    linear-gradient(135deg, rgba(255, 241, 245, 0.94) 0%, rgba(255, 226, 234, 0.9) 50%, rgba(255, 241, 245, 0.96) 100%);
 }
 
+[data-theme='blush'] .auth-mode-tabs,
+[data-theme='blush'] .role-tabs {
+  background: #ffe7ee;
+  border: 1.5px solid rgba(190, 18, 60, 0.24);
+}
+
+[data-theme='blush'] .role-pill {
+  color: #6b2137;
+}
+
+[data-theme='blush'] .role-pill.active {
+  background: linear-gradient(135deg, #be123c, #e11d48);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(190, 18, 60, 0.28);
+}
+
+[data-theme='blush'] .field label {
+  color: #881337;
+  font-weight: 700;
+}
+
+[data-theme='blush'] .field input,
+[data-theme='blush'] .field select,
+[data-theme='blush'] .field textarea {
+  background: #ffffff;
+  color: #1c0b11;
+  border: 1.5px solid rgba(190, 18, 60, 0.32);
+  box-shadow: inset 0 1px 2px rgba(136, 19, 55, 0.05);
+}
+
+[data-theme='blush'] .field input:focus,
+[data-theme='blush'] .field select:focus,
+[data-theme='blush'] .field textarea:focus {
+  outline: none;
+  border-color: #be123c;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.14);
+}
+
+[data-theme='blush'] .remember-row {
+  color: #4a2430;
+}
+
+[data-theme='blush'] .pwd-toggle:hover {
+  color: #881337;
+  background: rgba(190, 18, 60, 0.1);
+}
+
+[data-theme='blush'] dialog.app-dialog {
+  background: linear-gradient(160deg, #ffffff 0%, #fff2f5 100%);
+  border: 1.5px solid rgba(190, 18, 60, 0.36);
+  box-shadow: 0 24px 60px rgba(136, 19, 55, 0.24);
+}
+
+[data-theme='blush'] dialog.app-dialog::backdrop {
+  background: rgba(92, 14, 36, 0.36);
+}
+
+[data-theme='blush'] .splash-overlay,
 [data-theme='blush'] .splash-screen {
-  background: #fff1f4;
+  background:
+    radial-gradient(circle 520px at 50% 44%, rgba(251, 113, 133, 0.26), transparent 70%),
+    #fff1f4;
 }
 
 [data-theme='blush'] .splash-title {
@@ -4912,9 +5011,13 @@ dialog.app-dialog::backdrop {
 }
 
 [data-theme='blush'] .reactor-card {
-  background: #ffffff;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(251, 113, 133, 0.18), transparent 64%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 236, 242, 0.92) 100%);
   border: 1.5px solid rgba(190, 18, 60, 0.34);
-  box-shadow: 0 12px 28px rgba(136, 19, 55, 0.12);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 14px 30px rgba(136, 19, 55, 0.14);
 }
 
 [data-theme='blush'] .reactor-card-head {
@@ -5402,13 +5505,15 @@ dialog.app-dialog::backdrop {
 
 /* Blush Theme Overrides for Command Console & Drawer */
 [data-theme='blush'] .cmd-rail {
-  background: #ffffff;
-  border: 1.5px solid rgba(190, 18, 60, 0.32);
-  box-shadow: 0 12px 28px rgba(136, 19, 55, 0.12);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 236, 242, 0.92) 100%);
+  border: 1.5px solid rgba(190, 18, 60, 0.3);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 12px 28px rgba(136, 19, 55, 0.12);
 }
 
 [data-theme='blush'] .cmd-rail-slider {
-  background: linear-gradient(135deg, var(--cmd-accent-soft), #ffffff);
+  background: linear-gradient(135deg, var(--cmd-accent-soft), rgba(255, 255, 255, 0.98));
   box-shadow: 0 6px 18px var(--cmd-glow);
 }
 
@@ -5712,24 +5817,25 @@ dialog.app-dialog::backdrop {
   --kpi-accent: #be123c;
   --kpi-soft: rgba(190, 18, 60, 0.14);
   --kpi-border: rgba(190, 18, 60, 0.58);
-  --kpi-glow: rgba(190, 18, 60, 0.2);
-  background: #ffffff;
+  --kpi-glow: rgba(190, 18, 60, 0.22);
+  background: linear-gradient(155deg, #ffffff 0%, #ffeef3 100%);
   border: 1.5px solid rgba(190, 18, 60, 0.3);
 }
 
 [data-theme='blush'] .kpi-art-img {
-  opacity: 0.85;
-  -webkit-mask-image: linear-gradient(90deg, transparent 22%, rgba(0, 0, 0, 0.55) 54%, #000000 100%);
-  mask-image: linear-gradient(90deg, transparent 22%, rgba(0, 0, 0, 0.55) 54%, #000000 100%);
+  opacity: 0.72;
+  filter: brightness(1.18) contrast(1.06) saturate(1.16);
+  -webkit-mask-image: linear-gradient(90deg, transparent 26%, rgba(0, 0, 0, 0.45) 56%, rgba(0, 0, 0, 0.92) 100%);
+  mask-image: linear-gradient(90deg, transparent 26%, rgba(0, 0, 0, 0.45) 56%, rgba(0, 0, 0, 0.92) 100%);
 }
 
 [data-theme='blush'] .kpi-art-scrim {
   background: linear-gradient(
     96deg,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(255, 245, 247, 0.92) 45%,
-    rgba(255, 228, 232, 0.28) 80%,
-    rgba(190, 18, 60, 0.08) 100%
+    rgba(255, 255, 255, 0.99) 0%,
+    rgba(255, 243, 247, 0.94) 48%,
+    rgba(255, 224, 232, 0.44) 80%,
+    rgba(244, 63, 94, 0.16) 100%
   );
 }
 

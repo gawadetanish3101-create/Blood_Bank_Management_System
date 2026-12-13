@@ -428,16 +428,19 @@ textarea {
 
 .hero-banner h3 {
   margin: 0;
-  font-size: clamp(1.38rem, 2.3vw, 1.92rem);
-  font-weight: 700;
+  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
   color: #fff;
 }
 
 .hero-banner p {
-  margin: 0.45rem 0 1.1rem;
+  margin: 0.75rem 0 1.25rem;
   color: #cbd5e1;
-  font-size: 0.92rem;
-  max-width: 58ch;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  max-width: 56ch;
 }
 
 .hero-actions {

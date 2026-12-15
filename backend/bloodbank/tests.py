@@ -247,3 +247,4 @@ class BloodBankSchemaAndSecurityTests(APITransactionTestCase):
     def test_spa_root_route_returns_200(self):
         res = self.client.get('/')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.headers.get('Cross-Origin-Opener-Policy'), 'same-origin-allow-popups')

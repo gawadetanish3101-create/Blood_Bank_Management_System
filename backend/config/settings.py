@@ -253,6 +253,8 @@ SESSION_COOKIE_SECURE = not DEBUG and not TESTING
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 REFERRER_POLICY = 'strict-origin-when-cross-origin'
+# Required for Google Identity Services popup (`accounts.google.com/gsi/transform`) to post credential back
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
 if not DEBUG and not TESTING:
     SECURE_SSL_REDIRECT = _env_bool('DJANGO_SECURE_SSL_REDIRECT', default=True)
     SECURE_HSTS_SECONDS = int(os.getenv('DJANGO_SECURE_HSTS_SECONDS', '31536000'))

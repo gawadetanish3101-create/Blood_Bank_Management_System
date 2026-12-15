@@ -149,7 +149,7 @@ export default function LoginView({ onLogin, onBackHome, onToast, effectsActive 
         const btnWidth = Math.min(368, Math.max(260, Math.floor(containerWidth)));
         google.accounts.id.renderButton(btnEl, {
           type: 'standard',
-          theme: 'filled_black',
+          theme: 'outline',
           size: 'large',
           shape: 'pill',
           logo_alignment: 'center',

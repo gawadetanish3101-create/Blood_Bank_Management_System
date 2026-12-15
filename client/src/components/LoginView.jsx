@@ -83,6 +83,7 @@ export default function LoginView({ onLogin, onBackHome, onToast, effectsActive 
   const [googleConfig, setGoogleConfig] = useState({ checked: false, enabled: false, clientId: '' });
   const [googleStatus, setGoogleStatus] = useState('idle'); // 'idle' | 'verifying' | 'error'
   const googleBtnRef = useRef(null);
+  const googleFrameRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,8 +146,18 @@ export default function LoginView({ onLogin, onBackHome, onToast, effectsActive 
           ux_mode: 'popup',
           cancel_on_tap_outside: true,
         });
-        const containerWidth = btnEl.parentElement?.clientWidth || 360;
-        const btnWidth = Math.min(368, Math.max(260, Math.floor(containerWidth)));
+        const frameEl = googleFrameRef.current;
+        const rawWidth = frameEl?.getBoundingClientRect().width || btnEl.parentElement?.clientWidth || 440;
+        const targetWidth = Math.max(260, Math.floor(rawWidth));
+        const desiredScale = targetWidth >= 320 ? Math.min(1.22, Math.max(1.12, targetWidth / 400)) : 1;
+        const gisWidth = Math.min(400, Math.max(220, Math.round(targetWidth / desiredScale)));
+        const actualScale = Math.min(1.25, targetWidth / gisWidth);
+
+        if (frameEl) {
+          frameEl.style.height = `${Math.round(42 * actualScale)}px`;
+        }
+        btnEl.style.transform = actualScale > 1.005 ? `scale(${actualScale.toFixed(4)})` : '';
+
         google.accounts.id.renderButton(btnEl, {
           type: 'standard',
           theme: 'filled_black',
@@ -154,7 +165,7 @@ export default function LoginView({ onLogin, onBackHome, onToast, effectsActive 
           shape: 'pill',
           logo_alignment: 'center',
           text: mode === 'register' ? 'signup_with' : 'signin_with',
-          width: btnWidth,
+          width: gisWidth,
         });
       })
       .catch((err) => {
@@ -167,6 +178,8 @@ export default function LoginView({ onLogin, onBackHome, onToast, effectsActive 
     return () => {
       cancelled = true;
       btnEl.replaceChildren();
+      btnEl.style.transform = '';
+      if (googleFrameRef.current) googleFrameRef.current.style.height = '';
     };
   }, [googleConfig.enabled, googleConfig.clientId, mode]);
 
@@ -482,7 +495,9 @@ export default function LoginView({ onLogin, onBackHome, onToast, effectsActive 
             </div>
             <div className="google-auth-box" style={{ marginBottom: 0 }}>
               {googleConfig.enabled ? (
-                <div className="google-btn-slot" ref={googleBtnRef} aria-label="Sign in with Google" />
+                <div className="google-btn-frame" ref={googleFrameRef}>
+                  <div className="google-btn-slot" ref={googleBtnRef} aria-label="Sign in with Google" />
+                </div>
               ) : (
                 <button
                   type="button"

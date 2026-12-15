@@ -2440,23 +2440,31 @@ dialog.app-dialog::backdrop {
   margin-bottom: 0.65rem;
 }
 
+.google-btn-frame {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.38));
+  transition: transform 0.16s ease, filter 0.18s ease;
+}
+
+.google-btn-frame:hover {
+  transform: translateY(-1px);
+  filter: drop-shadow(0 12px 24px rgba(225, 29, 72, 0.28));
+}
+
 .google-btn-slot {
   display: flex;
   justify-content: center;
   align-items: center;
   width: fit-content;
-  max-width: 100%;
-  min-height: 44px;
+  min-height: 40px;
   margin-inline: auto;
+  transform-origin: center center;
   background: transparent;
   border-radius: 999px;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.38));
-  transition: transform 0.16s ease, filter 0.18s ease;
-}
-
-.google-btn-slot:hover {
-  transform: translateY(-1px);
-  filter: drop-shadow(0 12px 24px rgba(225, 29, 72, 0.28));
 }
 
 .google-btn-slot iframe {

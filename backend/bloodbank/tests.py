@@ -243,3 +243,7 @@ class BloodBankSchemaAndSecurityTests(APITransactionTestCase):
         )
         self.assertEqual(test_rec.donor.email, 'rohi@gmail.com')
         self.assertEqual(self.donor1.tests.count(), 1)
+
+    def test_spa_root_route_returns_200(self):
+        res = self.client.get('/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)

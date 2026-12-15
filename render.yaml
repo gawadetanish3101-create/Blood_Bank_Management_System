@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: lifeline-hub-bloodbank
+    runtime: python
+    plan: free
+    buildCommand: bash scripts/render-build.sh
+    startCommand: python backend/manage.py migrate && gunicorn config.wsgi:application --chdir backend --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /api/health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: NODE_VERSION
+        value: 20.18.0
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DB_ENGINE
+        value: django.db.backends.mysql
+      - key: DB_NAME
+        value: Blood_Bank_Management_System
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_SSL
+        value: "True"
+      - key: DB_SSL_VERIFY
+        value: "False"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: VITE_GOOGLE_CLIENT_ID
+        sync: false
+      - key: VITE_API_URL
+        value: /api
+      - key: JWT_ACCESS_TOKEN_LIFETIME_MINUTES
+        value: "15"
+      - key: JWT_REFRESH_TOKEN_LIFETIME_DAYS
+        value: "7"
+      - key: JWT_REFRESH_COOKIE_SAMESITE
+        value: Lax
+      - key: JWT_REFRESH_COOKIE_SECURE
+        value: "True"

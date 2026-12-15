@@ -2,9 +2,11 @@
 
 import os
 import sys
+import tempfile
 from datetime import timedelta
 from pathlib import Path
 
+import certifi
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 from dotenv import load_dotenv
@@ -46,6 +48,9 @@ else:
     SECRET_KEY = _raw_secret
 
 ALLOWED_HOSTS = _env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
+RENDER_EXTERNAL_HOSTNAME = (os.getenv('RENDER_EXTERNAL_HOSTNAME') or '').strip()
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 if TESTING and 'testserver' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('testserver')
 
@@ -67,6 +72,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -122,8 +128,16 @@ else:
         'charset': 'utf8mb4',
         'connect_timeout': 10,
     }
-    if os.getenv('DB_SSL_CA'):
-        mysql_options['ssl'] = {'ca': os.getenv('DB_SSL_CA')}
+    _ssl_ca_pem = (os.getenv('DB_SSL_CA_PEM') or '').strip()
+    _ssl_ca_path = (os.getenv('DB_SSL_CA') or '').strip()
+    if _ssl_ca_pem:
+        _pem_file = Path(tempfile.gettempdir()) / 'lifeline_mysql_ca.pem'
+        _pem_file.write_text(_ssl_ca_pem.replace('\\n', '\n'), encoding='utf-8')
+        mysql_options['ssl'] = {'ca': str(_pem_file)}
+    elif _ssl_ca_path:
+        mysql_options['ssl'] = {'ca': _ssl_ca_path}
+    elif _env_bool('DB_SSL', default=False):
+        mysql_options['ssl'] = {'ca': certifi.where()} if _env_bool('DB_SSL_VERIFY', default=True) else {'check_hostname': False}
     DATABASES = {
         'default': {
             'ENGINE': DB_ENGINE,
@@ -152,7 +166,11 @@ TIME_ZONE = 'Asia/Kolkata'
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+CLIENT_DIST_DIR = ROOT_DIR / 'client' / 'dist'
+if CLIENT_DIST_DIR.exists():
+    WHITENOISE_ROOT = CLIENT_DIST_DIR
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Google OAuth 2.0 Settings (Client ID comes strictly from .env)
@@ -204,17 +222,29 @@ JWT_REFRESH_COOKIE_SECURE = _env_bool('JWT_REFRESH_COOKIE_SECURE', default=(not 
 JWT_REFRESH_COOKIE_PATH = '/api/'
 
 # CORS & CSRF Settings
-FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173').strip()
+FRONTEND_URL = (
+    f'https://{RENDER_EXTERNAL_HOSTNAME}'
+    if RENDER_EXTERNAL_HOSTNAME and not os.getenv('FRONTEND_URL')
+    else os.getenv('FRONTEND_URL', 'http://localhost:5173').strip()
+)
 CORS_ALLOWED_ORIGINS = _env_list(
     'CORS_ALLOWED_ORIGINS',
     'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000',
 )
+if RENDER_EXTERNAL_HOSTNAME:
+    _render_origin = f'https://{RENDER_EXTERNAL_HOSTNAME}'
+    if _render_origin not in CORS_ALLOWED_ORIGINS:
+        CORS_ALLOWED_ORIGINS.append(_render_origin)
 CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = _env_list(
     'CSRF_TRUSTED_ORIGINS',
     ','.join(CORS_ALLOWED_ORIGINS),
 )
+if RENDER_EXTERNAL_HOSTNAME:
+    _render_origin = f'https://{RENDER_EXTERNAL_HOSTNAME}'
+    if _render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_render_origin)
 CSRF_COOKIE_SAMESITE = JWT_REFRESH_COOKIE_SAMESITE
 CSRF_COOKIE_SECURE = not DEBUG and not TESTING
 SESSION_COOKIE_SECURE = not DEBUG and not TESTING

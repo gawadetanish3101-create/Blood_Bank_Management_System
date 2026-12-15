@@ -5,6 +5,7 @@ client/dist/
 .env
 server/.env
 backend/.env
+backend/staticfiles/
 client/.env
 .venv/
 backend/.venv/

@@ -18,7 +18,7 @@ services:
       - key: DB_ENGINE
         value: django.db.backends.mysql
       - key: DB_NAME
-        value: Blood_Bank_Management_System
+        sync: false
       - key: DB_USER
         sync: false
       - key: DB_PASSWORD
@@ -26,9 +26,9 @@ services:
       - key: DB_HOST
         sync: false
       - key: DB_PORT
-        sync: false
+        value: "3306"
       - key: DB_SSL
-        value: "True"
+        value: "False"
       - key: DB_SSL_VERIFY
         value: "False"
       - key: GOOGLE_CLIENT_ID

@@ -1,14 +1,29 @@
 import { INITIAL_SAMPLE_DATA, TABLE_META } from './sampleData';
 
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 const STORAGE_KEY = 'bloodbank_demo_db_v1';
 
 let backendMode = null; // 'live' | 'demo'
+let inMemoryAccessToken = null;
+let refreshInFlight = null;
+
 const modeListeners = new Set();
+const authExpiredListeners = new Set();
 
 function notifyMode(mode) {
   backendMode = mode;
   modeListeners.forEach((cb) => cb(mode));
+}
+
+function notifyAuthExpired() {
+  inMemoryAccessToken = null;
+  authExpiredListeners.forEach((cb) => cb());
+}
+
+function readCookie(name) {
+  if (typeof document === 'undefined') return '';
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : '';
 }
 
 function loadDemoDb() {
@@ -31,15 +46,78 @@ function saveDemoDb(db) {
   }
 }
 
-async function fetchJson(url, options = {}) {
-  const res = await fetch(`${API_BASE}${url}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
+async function rawFetch(url, options = {}) {
+  const { skipAuth = false, headers: customHeaders = {}, ...rest } = options;
+  const headers = {
+    'Content-Type': 'application/json',
+    ...customHeaders,
+  };
+
+  if (!skipAuth && inMemoryAccessToken) {
+    headers.Authorization = `Bearer ${inMemoryAccessToken}`;
+  }
+
+  const method = (rest.method || 'GET').toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    const csrfToken = readCookie('csrftoken');
+    if (csrfToken) headers['X-CSRFToken'] = csrfToken;
+  }
+
+  return fetch(`${API_BASE}${url}`, {
+    credentials: 'include',
+    headers,
+    ...rest,
   });
+}
+
+async function refreshAccessTokenInternal() {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const res = await rawFetch('/auth/token/refresh/', {
+        method: 'POST',
+        skipAuth: true,
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) {
+        inMemoryAccessToken = null;
+        return null;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (data.access) {
+        inMemoryAccessToken = data.access;
+        return data.access;
+      }
+      inMemoryAccessToken = null;
+      return null;
+    } catch {
+      inMemoryAccessToken = null;
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
+async function fetchJson(url, options = {}) {
+  let res = await rawFetch(url, options);
+
+  // If access JWT expired, silently attempt one refresh via HttpOnly cookie
+  if (res.status === 401 && !options.skipAuth && !options._retried) {
+    const nextToken = await refreshAccessTokenInternal();
+    if (nextToken) {
+      res = await rawFetch(url, { ...options, _retried: true });
+    } else if (inMemoryAccessToken || !options.ignoreAuthExpiry) {
+      notifyAuthExpired();
+    }
+  }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error || `Request failed with status ${res.status}`);
+    const err = new Error(data.error || data.detail || `Request failed with status ${res.status}`);
     err.status = res.status;
+    err.code = data.code;
     throw err;
   }
   return data;
@@ -175,7 +253,7 @@ async function withFallback(liveFn, demoFn) {
     if (backendMode !== 'live') notifyMode('live');
     return res;
   } catch (err) {
-    // Only fall back when API/DB is unavailable (network error, 404 from static host, 5xx DB disconnect)
+    // Only fall back when backend/API is unreachable (network failure, 404 from static host, 5xx)
     if (!err.status || err.status === 404 || err.status >= 500) {
       if (backendMode !== 'demo') notifyMode('demo');
       return demoFn();
@@ -186,10 +264,86 @@ async function withFallback(liveFn, demoFn) {
 
 export const api = {
   getMode: () => backendMode,
+  getAccessToken: () => inMemoryAccessToken,
+  clearAccessToken: () => {
+    inMemoryAccessToken = null;
+  },
   subscribeMode: (cb) => {
     modeListeners.add(cb);
     return () => modeListeners.delete(cb);
   },
+  subscribeAuthExpired: (cb) => {
+    authExpiredListeners.add(cb);
+    return () => authExpiredListeners.delete(cb);
+  },
+  getAuthConfig: async () => {
+    const envClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+    const fallbackClientId = envClientId && !envClientId.startsWith('CHANGE_ME') ? envClientId : '';
+    try {
+      const data = await fetchJson('/auth/config/', { skipAuth: true });
+      const clientId = data.google_client_id || fallbackClientId;
+      return { google_enabled: Boolean(clientId), google_client_id: clientId };
+    } catch {
+      return { google_enabled: Boolean(fallbackClientId), google_client_id: fallbackClientId };
+    }
+  },
+  googleLogin: async (idToken) => {
+    const data = await fetchJson('/auth/google/', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ id_token: idToken }),
+    });
+    inMemoryAccessToken = data.access || null;
+    notifyMode('live');
+    return data;
+  },
+  login: async ({ email, password, role }) => {
+    const data = await fetchJson('/auth/login/', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ email, password, role }),
+    });
+    inMemoryAccessToken = data.access || null;
+    notifyMode('live');
+    return data;
+  },
+  register: async ({ full_name, email, password }) => {
+    const data = await fetchJson('/auth/register/', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ full_name, email, password }),
+    });
+    inMemoryAccessToken = data.access || null;
+    notifyMode('live');
+    return data;
+  },
+  restoreSession: async () => {
+    const access = await refreshAccessTokenInternal();
+    if (!access) return null;
+    try {
+      const me = await fetchJson('/auth/me/');
+      notifyMode('live');
+      return me.user || null;
+    } catch {
+      return null;
+    }
+  },
+  logout: async () => {
+    try {
+      if (inMemoryAccessToken) {
+        await fetchJson('/auth/logout/', {
+          method: 'POST',
+          body: JSON.stringify({}),
+          ignoreAuthExpiry: true,
+        });
+      }
+    } catch {
+      // ignore backend logout errors when offline or already expired
+    } finally {
+      inMemoryAccessToken = null;
+    }
+  },
+  getMe: () => fetchJson('/auth/me/'),
   resetDemoData: () => {
     const fresh = structuredClone(INITIAL_SAMPLE_DATA);
     saveDemoDb(fresh);
@@ -201,7 +355,7 @@ export const api = {
   },
   getHealth: async () => {
     try {
-      const res = await fetchJson('/health');
+      const res = await fetchJson('/health/', { skipAuth: true });
       notifyMode('live');
       return { ...res, mode: 'live' };
     } catch {
@@ -209,19 +363,36 @@ export const api = {
       return { ok: true, mode: 'demo', database: 'Blood_Bank_Management_System (Preview)' };
     }
   },
+  getDatabaseHealth: () => fetchJson('/health/database/'),
+  getPublicOverview: () =>
+    withFallback(
+      () => fetchJson('/public/overview/', { skipAuth: true }),
+      () => {
+        const dash = computeDemoDashboard(loadDemoDb());
+        return {
+          counts: {
+            totalDonors: dash.counts.totalDonors,
+            totalUnits: dash.counts.totalUnits,
+            totalBanks: dash.counts.totalBanks,
+            totalHospitals: dash.counts.totalHospitals,
+          },
+          stockByGroup: dash.stockByGroup,
+        };
+      }
+    ),
   getMeta: () =>
     withFallback(
-      () => fetchJson('/meta'),
+      () => fetchJson('/meta/'),
       () => TABLE_META
     ),
   getDashboard: () =>
     withFallback(
-      () => fetchJson('/dashboard'),
+      () => fetchJson('/dashboard/'),
       () => computeDemoDashboard(loadDemoDb())
     ),
   getTableRows: (table) =>
     withFallback(
-      () => fetchJson(`/tables/${table}`),
+      () => fetchJson(`/tables/${table}/`),
       () => {
         const db = loadDemoDb();
         const cfg = TABLE_META[table];
@@ -230,7 +401,7 @@ export const api = {
     ),
   createRow: (table, payload) =>
     withFallback(
-      () => fetchJson(`/tables/${table}`, { method: 'POST', body: JSON.stringify(payload) }),
+      () => fetchJson(`/tables/${table}/`, { method: 'POST', body: JSON.stringify(payload) }),
       () => {
         const db = loadDemoDb();
         const cfg = TABLE_META[table];
@@ -255,7 +426,7 @@ export const api = {
     ),
   updateRow: (table, id, payload) =>
     withFallback(
-      () => fetchJson(`/tables/${table}/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+      () => fetchJson(`/tables/${table}/${id}/`, { method: 'PUT', body: JSON.stringify(payload) }),
       () => {
         const db = loadDemoDb();
         const cfg = TABLE_META[table];
@@ -277,7 +448,7 @@ export const api = {
     ),
   deleteRow: (table, id) =>
     withFallback(
-      () => fetchJson(`/tables/${table}/${id}`, { method: 'DELETE' }),
+      () => fetchJson(`/tables/${table}/${id}/`, { method: 'DELETE' }),
       () => {
         const db = loadDemoDb();
         const cfg = TABLE_META[table];
@@ -288,7 +459,7 @@ export const api = {
     ),
   runDonorsByBloodGroup: (bloodGroup) =>
     withFallback(
-      () => fetchJson(`/procedures/donors-by-blood-group?blood_group=${encodeURIComponent(bloodGroup)}`),
+      () => fetchJson(`/procedures/donors-by-blood-group/?blood_group=${encodeURIComponent(bloodGroup)}`),
       () => {
         const db = loadDemoDb();
         return (db.blood_request || []).filter((r) => r.blood_group === bloodGroup);
@@ -296,7 +467,7 @@ export const api = {
     ),
   runDonationsByDonor: (donorId) =>
     withFallback(
-      () => fetchJson(`/procedures/donations-by-donor/${encodeURIComponent(donorId)}`),
+      () => fetchJson(`/procedures/donations-by-donor/${encodeURIComponent(donorId)}/`),
       () => {
         const db = loadDemoDb();
         return (db.blood_donation || []).filter((d) => Number(d.donor_id) === Number(donorId));
@@ -304,7 +475,7 @@ export const api = {
     ),
   runRecipientsByHospital: (hospitalId) =>
     withFallback(
-      () => fetchJson(`/procedures/recipients-by-hospital/${encodeURIComponent(hospitalId)}`),
+      () => fetchJson(`/procedures/recipients-by-hospital/${encodeURIComponent(hospitalId)}/`),
       () => {
         const db = loadDemoDb();
         return (db.recipient || []).filter((r) => Number(r.hospital_id) === Number(hospitalId));
@@ -312,7 +483,7 @@ export const api = {
     ),
   runStockByBank: (bankId) =>
     withFallback(
-      () => fetchJson(`/procedures/stock-by-bank/${encodeURIComponent(bankId)}`),
+      () => fetchJson(`/procedures/stock-by-bank/${encodeURIComponent(bankId)}/`),
       () => {
         const db = loadDemoDb();
         return (db.blood_stock || [])

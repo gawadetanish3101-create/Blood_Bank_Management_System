@@ -4,6 +4,13 @@ client/node_modules/
 client/dist/
 .env
 server/.env
+backend/.env
+client/.env
+.venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
 *.log
 .DS_Store
 Thumbs.db

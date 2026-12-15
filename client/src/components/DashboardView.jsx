@@ -148,14 +148,17 @@ export default function DashboardView({ section = 'dashboard', onNavigate, onToa
     setLoading(true);
     setError('');
     try {
-      const [dash, stock, donors, tests, banks, hospitals, recipients] = await Promise.all([
-        api.getDashboard(),
-        api.getTableRows('blood_stock'),
-        api.getTableRows('donor'),
-        api.getTableRows('blood_test'),
-        api.getTableRows('blood_bank'),
-        api.getTableRows('hospital'),
-        api.getTableRows('recipient'),
+      const dash = await api.getDashboard();
+      const safeRows = (table) =>
+        api.getTableRows(table).catch((err) => (err?.status === 403 ? [] : []));
+
+      const [stock, donors, tests, banks, hospitals, recipients] = await Promise.all([
+        safeRows('blood_stock'),
+        safeRows('donor'),
+        safeRows('blood_test'),
+        safeRows('blood_bank'),
+        safeRows('hospital'),
+        safeRows('recipient'),
       ]);
       setData(dash);
       setStockRows(stock);

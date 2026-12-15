@@ -253,18 +253,53 @@ export default function App() {
   }
 
   useEffect(() => {
-    const unsubscribe = api.subscribeMode((mode) => {
+    const unsubscribeMode = api.subscribeMode((mode) => {
       setHealth((prev) => ({ ...prev, checked: true, mode }));
+    });
+    const unsubscribeExpired = api.subscribeAuthExpired(() => {
+      userRef.current = null;
+      setUser(null);
+      setSidebarOpen(false);
+      setActiveTab('login');
+      try {
+        sessionStorage.removeItem(AUTH_STORAGE_KEY);
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      showToast('Your session expired. Please sign in again.', 'error');
     });
 
     api.getHealth().then((res) => {
       setHealth({ checked: true, mode: res.mode, database: res.database });
     });
 
+    // Restore in-memory JWT access token via HttpOnly refresh cookie if active tab session exists
+    if (userRef.current && !api.getAccessToken()) {
+      api.restoreSession().then((restoredUser) => {
+        if (restoredUser) {
+          userRef.current = restoredUser;
+          setUser(restoredUser);
+          try {
+            sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(restoredUser));
+          } catch {
+            // ignore storage errors
+          }
+        }
+      });
+    }
+
+    return () => {
+      unsubscribeMode();
+      unsubscribeExpired();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
     api.getMeta().then(setMeta).catch(() => {});
     refreshCounts();
-    return unsubscribe;
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     function handleHashChange() {
@@ -353,7 +388,8 @@ export default function App() {
     showToast(`Signed in as ${session.role} (${session.email}).`);
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    await api.logout();
     userRef.current = null;
     setUser(null);
     setPendingTab(null);
@@ -377,6 +413,7 @@ export default function App() {
         <LoginView
           onLogin={handleLogin}
           onBackHome={() => navigateTo('home')}
+          onToast={showToast}
           effectsActive={effectsActive}
         />
         {toast && (

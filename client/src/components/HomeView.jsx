@@ -154,7 +154,8 @@ export default function HomeView({ onNavigate, onToast, effectsActive = true }) 
     const totalsByGroup = new Map();
     for (const row of stockRows) {
       const bg = row.blood_group;
-      totalsByGroup.set(bg, (totalsByGroup.get(bg) || 0) + Number(row.units_available || 0));
+      const units = Number(row.total_units ?? row.units_available ?? 0);
+      totalsByGroup.set(bg, (totalsByGroup.get(bg) || 0) + units);
     }
     const units = totalsByGroup.get(activeBlood) ?? 0;
     const maxUnits = Math.max(...totalsByGroup.values(), 1);
@@ -179,12 +180,11 @@ export default function HomeView({ onNavigate, onToast, effectsActive = true }) 
 
   useEffect(() => {
     api
-      .getDashboard()
-      .then((res) => setCounts(res.counts))
-      .catch(() => {});
-    api
-      .getTableRows('blood_stock')
-      .then((rows) => setStockRows(rows || []))
+      .getPublicOverview()
+      .then((res) => {
+        if (res?.counts) setCounts(res.counts);
+        if (Array.isArray(res?.stockByGroup)) setStockRows(res.stockByGroup);
+      })
       .catch(() => {});
   }, []);
 

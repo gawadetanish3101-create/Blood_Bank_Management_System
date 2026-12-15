@@ -2427,9 +2427,103 @@ dialog.app-dialog::backdrop {
 }
 
 .portal-quick-footer {
-  margin-top: 0.8rem;
-  padding-top: 0.8rem;
-  border-top: 1px solid var(--border);
+  margin-top: 0.65rem;
+  padding-top: 0.45rem;
+}
+
+.google-auth-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-bottom: 0.65rem;
+}
+
+.google-btn-slot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.3));
+  transition: transform 0.16s ease, filter 0.18s ease;
+}
+
+.google-btn-slot:hover {
+  transform: translateY(-1px);
+  filter: drop-shadow(0 12px 24px rgba(225, 29, 72, 0.24));
+}
+
+.google-fallback-btn {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  gap: 0.65rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(20, 24, 38, 0.94), rgba(12, 16, 28, 0.98));
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.google-fallback-btn:hover {
+  border-color: rgba(251, 113, 133, 0.5);
+  background: linear-gradient(135deg, rgba(30, 35, 54, 0.96), rgba(16, 20, 34, 1));
+  transform: translateY(-1px);
+}
+
+.google-g-svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.google-oauth-caption {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.google-oauth-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.65);
+}
+
+.google-setup-notice {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0 0.7rem;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
 }
 
 /* =========================================================
